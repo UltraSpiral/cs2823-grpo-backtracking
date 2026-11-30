@@ -1,0 +1,59 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\title{Critical review and revision plan}
+\author{Can GRPO Learn What It Never Samples?}
+\date{}
+\begin{document}
+\maketitle
+
+\section*{What the study supports}
+The strongest evidence is that masked GRPO changes the probability of performing a behavior after the policy has entered a history that cannot appear in the retained updates. The tabular control verifies that this effect requires parameter sharing in our setup. The behavior can improve or deteriorate. Masked prompt-only policies lost depth-3 return probability on every seed. The retracing policy gained local action probability in every seed, but one seed lost end-to-end return ability. At depth 6, most of the retracing gain can be reproduced by changing STOP probabilities.
+
+\section*{Major criticisms and concrete fixes}
+
+\paragraph{1. The mask and the amount of learning change together.}
+A matched raw budget answers what happens when the same sampler budget is filtered. It leaves standard and masked arms with different update counts, different numbers of action tokens, and different gradient composition. Across the core grid, 770 of 5,184 raw masked trajectories contributed to an update, compared with all 5,184 standard trajectories. A gap between arms could depend on either composition or effective learning dose.
+
+\emph{Fix.} Keep the raw-budget experiment, and add a dose-matched standard control. Use a prespecified per-seed schedule of active groups and contributing tokens, select complete trajectories without conditioning on backward execution, and report cumulative optimizer steps and action tokens alongside returns. Treat the two comparisons as separate estimands. An even cheaper check is to evaluate early standard checkpoints at the masked arm's update counts if those weights are saved in a new run.
+
+\paragraph{2. The endpoint was refined after observing the pilot.}
+The original single-edge likelihood can increase when the probability of an equivalent edge falls. A mean across teacher-forced positions can also improve when the same policy becomes worse at completing sequences. The shift to two-edge mass, exact completion, and the STOP diagnostic is scientifically useful, but it followed pilot observations. The figure also displays exploratory graph-bootstrap intervals for many related comparisons.
+
+\emph{Fix.} Make the local score, exact return, and fixed-STOP return separate outcomes. Report the original metric for continuity. Freeze depth-3 exact return as the next confirmatory behavioral endpoint and use a fresh graph suite selected before looking at the result. Report the full per-seed panel and the depth-6 stress test, with exploratory status explicit.
+
+\paragraph{3. Graph intervals do not cover sensitivity to training or SFT seeds.}
+There are three GRPO seeds and a single checkpoint per supervised initialization in the core grid. The training seed changes both the sampled task sequence and the rollout RNG. The graph bootstrap conditions on these trained models. The retracing depth-3 seed with lower returns is evidence that this uncertainty matters.
+
+\emph{Fix.} Increase the number of independent training blocks before making an average-effect claim. In a confirmatory block, hold the training graph schedule fixed while changing the rollout RNG, and vary SFT seeds in a separate crossed block. Report seed-specific results, their range, and uncertainty across independent blocks separately from graph uncertainty.
+
+\paragraph{4. The SFT recipes change more than backward supervision.}
+The core shortest-path and retracing recipes differ in step count, example mix, and STOP targets. Even the matched SFT ablation that switches off backward-token loss retains backward tokens inside some displayed contexts. It also removes that contribution to the gradient rather than replacing it with extra forward supervision. Matching the data and batch hashes verifies the design within the ablation. A single seed still leaves SFT instability, optimizer numerics, and checkpoint selection as sources of variation. The backward-target ablation shows a 16.66\% versus 3.04\% starting exact return rate at depth 3, and both arms decline during GRPO. Report the starting scores and absolute final levels alongside changes. A smaller absolute decline from near zero offers less information about suppression.
+
+\emph{Fix.} Name the intervention precisely as supervision on backward targets with matched data, minibatches, and STOP targets. A separate factorial could vary backward-target supervision and the presence of post-goal STOP targets. Repeat SFT itself across seeds, and keep the amount and weighting of forward supervision fixed. To test absence of exposure, add a separate control without backward tokens in either prompts or targets, and acknowledge that the prompt context changes.
+
+\paragraph{5. The STOP diagnostic isolates a policy component at evaluation time.}
+Freezing STOP at identical prefixes is a well-defined intervention on a learned distribution. The contribution depends on the order in which STOP and the continuing distribution are replaced. Moreover, fixing the first backward move fixes its edge identity, and parallel edges can lead to different token histories.
+
+\emph{Fix.} Report both substitution orders as a sensitivity check, and keep the trained policy's actual exact return as the main outcome. A further evaluation can force each of the two initial edges and report both conditional returns. Add event-level logging for reaching the wrong leaf, choosing a first retreat, and returning to the fork after that freely chosen turn. The current unforced records cover goal success, STOP, and any backward move. Report capped attempts alongside successful path length so failures remain visible.
+
+\paragraph{6. The gradient and reward-subset analyses are local diagnostics.}
+The gradient dot product is a first-order quantity in raw parameter coordinates. AdamW, clipping, and changes in the policy's future rollout distribution can all change its relationship to a realized update. The last recorded group is evaluated at the final checkpoint, after it entered training. In the revised success/failure experiments, the other outcome category still contributes to the reward baseline. With the original subset-before-centering rule, success-only returns have identical reward and produce no update in this environment. The move cost gives short failed trajectories higher rewards than longer failed trajectories. This creates a plausible route to early STOP when successful retained episodes are scarce.
+
+\emph{Fix.} Save the state immediately before and after selected optimizer steps, including optimizer state. Measure the actual parameter displacement's dot product with the return gradient and the observed change in exact return after the step. Cross-check on both successful and failed trajectories sampled at the same checkpoint. Write the post-centering subset intervention as an explicit term selection rule, and use a separate shared or prespecified baseline if the question instead requires independence from the other outcome category. To test the early-STOP hypothesis, run a small reward sensitivity block in which failed episodes tie on reward, and compare goal success, STOP, and how often groups remain active.
+
+\paragraph{7. Scope and presentation.}
+A single small model and two depths of one graph family establish a controlled counterexample to a universal no-change claim. The evidence concerns behavioral change in one synthetic search task. The task prompt already describes returning after DEAD. The prompt-only checkpoint sometimes completes forced returns, and the sampler can generate the excluded behavior. The training mask applies at the optimizer.
+
+\emph{Fix.} Keep the main claim at the level of this mechanism and task. The title could use Can GRPO Improve a Strategy Excluded from Its Updates? to match the intervention. Before a broader claim, add a held-out topology with nested forks or another constrained search task and a second model family. For the course project, prioritize a clear methods description, the counterexample seed, and the full reproducibility table.
+
+\paragraph{8. Reproduction cost and provenance.}
+Unforced evaluation repeatedly rebuilds and scores the full chat history. That makes the larger suite expensive and makes it harder to justify adding seeds. Several older evaluation configs also keep the pre-migration home paths, which required resolving symlinks before checking checkpoint identity.
+
+\emph{Fix.} Freeze an experiment manifest with graph seeds, code revision, and a checkpoint checksum independent of its storage path. For a larger rollout batch, cache prompt tokenization and reuse model prefixes where the tokenization permits it. Verify agreement with the recorded action probabilities on a small paired suite before switching the evaluator.
+
+\IfFileExists{paper/review-revisions.tex}{\input{paper/review-revisions.tex}}{}
+\end{document}

@@ -1,0 +1,20 @@
+\begin{table}[htbp]
+\centering
+\caption{Unforced search on matched graphs. One starting policy received 1,024 episodes per depth. Each GRPO column pools 3,072 episodes from three training seeds. Moves are executed edge traversals per successful episode. No estimate is available where no episode succeeded.}
+\small
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Goal success (\%)} & \multicolumn{3}{c}{Moves per success} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Starting policy & Depth & Start & Standard & Masked & Start & Standard & Masked \\
+\midrule
+Prompt only & 3 & 0.98 & 19.21 & 0.07 & 4.20 & 6.84 & 4.00 \\
+Prompt only & 6 & 0.20 & 6.84 & 0.00 & 10.00 & 12.24 & --- \\
+Shortest-path SFT & 3 & 30.37 & 29.07 & 30.11 & 7.70 & 7.42 & 7.63 \\
+Shortest-path SFT & 6 & 11.43 & 11.07 & 11.43 & 14.50 & 13.60 & 13.98 \\
+Retracing SFT & 3 & 23.63 & 33.95 & 29.04 & 6.55 & 7.42 & 8.27 \\
+Retracing SFT & 6 & 5.86 & 11.13 & 9.80 & 12.60 & 13.44 & 14.29 \\
+\bottomrule
+\end{tabular}
+\label{tab:unforced}
+\end{table}
