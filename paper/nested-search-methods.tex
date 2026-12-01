@@ -1,0 +1,55 @@
+\section{Using Earlier Failures to Choose Where to Resume}
+\label{sec:nested}
+
+The single-fork task fixes the destination of a retreat. To test whether a policy uses earlier failures to select a destination, we evaluate the saved retracing policies on a two-fork graph. One branch of the outer fork leads to a leaf. The other leads to an inner fork with two leaves. Each leaf is two moves from its fork. We retain the alphabet, direction labels, and parallel edges. A depth-first controller reaches any hidden goal within 13 moves. The common budget is 17 attempts. The evaluation prompt asks the model to find the hidden goal and select a letter from the menu. It supplies no fork identity or retreat instructions.
+
+\paragraph{The same position can call for different actions.}
+On each layout we construct two histories ending at the same inner dead-end leaf. In history $I$, the model has already visited the outer leaf, which was a dead end. The untried inner sibling is the goal. In history $O$, the inner sibling already failed, and the outer leaf is the goal. Both histories contain eight moves and exactly two failed leaf visits. The last two moves into the dead end match. We then supply two backward moves to the inner fork. For any fixed pair of parallel edges, the latest observations, arrival action, menu, and remaining budget at the inner fork match. The earlier observed histories distinguish the two cases. We alternate which inner branch contains the common dead end across layouts.
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[c]{.43\linewidth}
+\centering\small
+\begin{picture}(188,61)
+\put(1,45){\makebox(30,12)[l]{Start}}
+\put(29,51){\line(1,0){16}}
+\put(49,45){\makebox(39,12)[l]{Outer fork}}
+\put(91,51){\line(1,0){16}}
+\put(110,45){\makebox(45,12)[l]{Inner fork}}
+\put(69,44){\line(0,-1){22}}
+\put(39,6){\makebox(60,12){Outer leaf}}
+\put(131,44){\line(0,-1){10}}
+\put(117,34){\line(1,0){49}}
+\put(117,34){\line(0,-1){12}}
+\put(166,34){\line(0,-1){12}}
+\put(101,6){\makebox(32,12){Leaf A}}
+\put(150,6){\makebox(32,12){Leaf B}}
+\end{picture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.54\linewidth}
+\centering\small
+\begin{tabular}{lll}
+\toprule
+History & Earlier dead end & Correct exit from inner fork \\
+\midrule
+$I$ & Outer leaf & Toward Leaf B \\
+$O$ & Leaf B & Toward outer fork \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{An example layout where both histories end at a dead end at Leaf A. The supplied steps take the model back to the inner fork. The table shows how the correct exit changes with the earlier failed branch. The diagram omits the intermediate nodes and parallel edge letters.}
+\label{fig:nested-layout}
+\end{figure}
+
+\paragraph{Primary outcome.}
+Let $p_I(i)$ and $p_O(i)$ be the probabilities of choosing an edge into the inner sibling at the matched fork under the two histories. Let $p_I(o)$ and $p_O(o)$ be the corresponding probabilities of choosing an edge toward the outer fork. Each probability sums the two equivalent edge letters and conditions on choosing a legal edge. The history score is
+\[
+  D = \tfrac12\big[(p_I(i)-p_O(i))+(p_O(o)-p_I(o))\big].
+\]
+A policy that makes the same choice distribution in both histories has $D=0$, even if it strongly favors retreating. The maximum $D=1$ requires choosing the correct destination in both cases. At the inner fork all six edge letters are legal, so shifting only the STOP logit leaves $D$ unchanged. The menus at the matched fork are identical in the two histories, letter for letter. A policy that ignores the menu content and the history, and chooses by letter position alone, therefore has $D=0$ exactly. A score near zero cannot by itself separate ignoring the earlier failure from ignoring the menu, so we also compare each policy's fork choices with a fixed letter preference (Appendix~\ref{sec:letter-baseline}). We score all four possible supplied edge sequences, weight them equally, and report the two correct-exit probabilities separately.
+
+\paragraph{Recovery with no supplied moves after the dead end.}
+We also give the model each eight-move history and let it choose all remaining moves. We record whether it leaves the dead end, reaches the inner fork, chooses the correct exit on its first action there, and reaches the goal. Runs from the start use the same layout set and approximately balanced goal locations; we separate goals reached with and without visiting a dead end. Each sampling condition uses eight draws per layout and common random numbers across policies. The primary analysis uses 128 fresh layouts. A separate 16-layout single-fork check compares the neutral prompt with the original instructed prompt on the same canonical return prefixes, at the same budget.
+
+\paragraph{Comparisons and checks.}
+The evaluation reuses the shared retracing start and its standard and masked GRPO policies from training seeds 42--44. These checkpoints were trained on single-fork layouts. Each arm sampled 1,728 trajectories summed across the three seeds. The masked arm sampled 1,492 trajectories with a backward move and used zero in its reward statistics or loss. After dropping flat and undersized groups, 132 trajectories contributed to its loss. All 1,728 trajectories contributed to the standard arm's loss, including 1,525 with a backward move. We compare each policy with the shared start and show the standard arm alongside it. This comparison captures the training rules as a whole, including the amount of data each used. The 95\% paired bootstrap intervals resample layouts and condition on the three saved training seeds. We froze the endpoint, histories, checkpoint hashes, and analysis code before the GPU smoke check.

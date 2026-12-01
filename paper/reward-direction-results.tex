@@ -4,8 +4,8 @@ The original reward experiment archived aggregate scores and trajectories. We ra
 
 Changing the reward can affect both an update on a given batch and which batches produce updates. To distinguish these cases at the starting policy, we took the first qualifying mixed retained group and the first qualifying all-failure retained group from the prespecified schedule. For each group we branched from the same weights and empty AdamW state, using the same sampled actions and the same retained indices. We applied the original reward, the tied-failure rule, a zero-gradient weight-decay-only step, and no step. In a mixed group the two reward rules use the same action tokens. In an all-failure group the tied rule leaves degenerate advantages and skips the update. The step results use 16 separate paired layouts. They describe the immediate effect at the initial optimizer state.
 
-\paragraph{Direction improves in the paired reward comparison.}
-Tying failure rewards raised the probability of choosing backward among legal post-turn moves by $1.88$ pp on average. Across the three rollout seeds the gains ranged from $0.86$ to $2.74$ pp (Table~\ref{tab:reward-direction}). Exact completion rose by $2.17$ pp. Fixing both STOP and legality at their original-reward values left a gain of $2.09$ pp. Averaged over substitution orders, direction contributed $+2.33$ pp to exact completion, continuing contributed $+0.01$ pp, legality contributed $+0.05$ pp, and the edge mixture contributed $-0.23$ pp. After scripted arrival, the joint probability of choosing a retreat and returning increased by $2.64$ pp. These effects are conditional on the shared training schedule and starting checkpoint.
+\paragraph{Tied failures weaken a preference for forward edges.}
+Tying failure rewards raised the probability of choosing backward among legal post-turn moves by $1.88$ pp on average. Across the three rollout seeds the gains ranged from $0.86$ to $2.74$ pp (Table~\ref{tab:reward-direction}). These probabilities should be read against the letter-blind level of 50\% and each policy's own letter-only prediction, which ranged from 50.2\% to 52.0\% in this block (Table~\ref{tab:letter-reward}). The prompt-only start chose backward edges 5.48 pp less often than its letter preference predicts, so it preferred forward edges after DEAD. Original-reward masking reduced that gap to between $-3.16$ and $-2.11$ pp, and tied failures to between $-1.58$ and $+0.19$ pp. Of the 1.88 pp gain, 1.64 pp lies in this content residual (seed range $+0.59$ to $+3.34$ pp) and 0.24 pp in changed letter preferences. Tying failures therefore weakened the forward preference. No policy in this block chose backward edges more often than its letter preference predicts by more than 0.19 pp. Exact completion rose by $2.17$ pp. Fixing both STOP and legality at their original-reward values left a gain of $2.09$ pp. Averaged over substitution orders, direction contributed $+2.33$ pp to exact completion, continuing contributed $+0.01$ pp, legality contributed $+0.05$ pp, and the edge mixture contributed $-0.23$ pp. After scripted arrival, the joint probability of choosing a retreat and returning increased by $2.64$ pp. These effects are conditional on the shared training schedule and starting checkpoint.
 
 \begin{table}[htbp]
 \centering
@@ -28,4 +28,29 @@ Seed & Original & Tied & Change & Direction change [95\% interval] & Fixed STOP 
 \end{table}
 
 \paragraph{The fixed-batch effects are small.}
-Each original-reward all-failure step reduced exact completion on the diagnostic layouts, by $0.12$ to $0.16$ pp. Tying failures skipped all three updates and left the starting scores identical. On mixed batches the tied-minus-original exact-return differences were $+0.23$, $+0.15$, and $-0.02$ pp. The within-batch graph intervals span zero for all six exact-return contrasts. The decay-only control moved exact return by $+0.16$ pp on this suite. The single-step results leave room for contributions from changed rewards within an active batch, changed update frequency, and later on-policy trajectories. Across the full runs, original-reward masking used 29 steps and 6,895 action tokens, while tied failures used 26 steps and 4,164 tokens. The direction result holds for the full reward intervention.
+Each original-reward all-failure step reduced exact completion on the diagnostic layouts, by $0.12$ to $0.16$ pp. Tying failures skipped all three updates and left the starting scores identical. On mixed batches the tied-minus-original exact-return differences were $+0.23$, $+0.15$, and $-0.02$ pp. The within-batch graph intervals span zero for all six exact-return contrasts. The decay-only control moved exact return by $+0.16$ pp on this suite. The single-step results leave room for contributions from changed rewards within an active batch, changed update frequency, and later on-policy trajectories. Across the full runs, original-reward masking used 29 steps and 6,895 action tokens, while tied failures used 26 steps and 4,164 tokens. The weaker forward preference holds for the full reward intervention.
+
+\subsection{Replication Across Training Schedules}
+
+We crossed rollout seeds 82 and 83 with two new 12-layout training schedules. Each schedule had three layouts in each stratum formed by the goal branch and whether the first displayed forward edge led toward it. The two masked arms within each pair used the prompt-only Qwen2.5-0.5B starting checkpoint and common rollout draws. All four pairs were scored on the same 128 fresh depth-3 layouts, with both goal assignments and both scripted approaches. We kept the primary direction endpoint and recorded one percentage point as the smallest effect of interest.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Changes from original-reward to tied-failure masking, in percentage points. Direction intervals resample the held-out layouts within each trained pair.}
+\begin{tabular}{ccrrrr}
+\toprule
+Schedule & Seed & Direction [95\% interval] & Exact return & Fixed STOP and legality & Joint \\
+\midrule
+A & 82 & $+1.53$ [$+0.69$, $+2.38$] & $+1.60$ & $+2.47$ & $+1.85$ \\
+A & 83 & $+0.54$ [$-0.03$, $+1.12$] & $+0.51$ & $+0.25$ & $+1.57$ \\
+B & 82 & $-0.77$ [$-1.71$, $+0.19$] & $+0.54$ & $+0.25$ & $+1.64$ \\
+B & 83 & $-0.11$ [$-0.31$, $+0.09$] & $+0.42$ & $+0.47$ & $-0.07$ \\
+\bottomrule
+\end{tabular}
+\label{tab:schedule-replication}
+\end{table}
+
+The direction effect averaged $+1.03$ pp on schedule A and $-0.44$ pp on schedule B (Table~\ref{tab:schedule-replication}). The descriptive mean across all four pairs was $+0.30$ pp, compared with $+1.88$ pp on the original training schedule. Measured against each policy's letter-only prediction, tying failures changed the residual by $+1.70$ and $+1.04$ pp on schedule A and by $-0.71$ and $+0.10$ pp on schedule B (Table~\ref{tab:letter-reward}). The shared start's residual on this suite was $-6.08$ pp. The largest residual of any trained policy in these blocks was $+0.49$ pp, so no trained policy chose backward edges more than 0.5 pp beyond its letter-only prediction. Exact return after a forced first backward edge rose in all four pairs, by $0.42$ to $1.60$ pp. The paired graph interval was above zero in two pairs. The exact-return change remained positive in all four pairs after fixing STOP and legality at their original-reward values. Joint turn and return after scripted arrival improved in three pairs. The direction estimates varied with the schedule in this replication. The graph intervals condition on the trained policies, and two schedules give limited information about the result on new schedules.
+
+\LetterRewardTable

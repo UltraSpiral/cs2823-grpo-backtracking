@@ -10,8 +10,14 @@ FROM = Path('runs/direction-audit/archived-endpoints.csv')
 RECIPES = {'prompt': 'Prompt only', 'shortest': 'Shortest-path', 'retrace': 'Retracing'}
 ARM_LABELS = {'starting': 'Shared start', 'standard': 'Standard',
               'standard_dose': 'Dose-matched standard', 'masked': 'Masked'}
-FIELDS = ('first_turn', 'original_trace_logp_nats', 'alphabet_trace_logp_nats',
-          'two_edge_mass', 'exact_return', 'fixed_stop_return')
+CORE_COLUMNS = {
+    'original_trace_logp_nats': 'Full vocab.',
+    'alphabet_trace_logp_nats': 'A--G',
+    'first_turn': 'First turn',
+    'two_edge_mass': 'Two-edge',
+    'exact_return': 'Exact',
+    'fixed_stop_return': 'Fixed STOP',
+}
 CSV_FIELDS = ('block', 'recipe', 'rollout_seed', 'depth', 'arm', 'graphs', 'first_turn',
               'two_edge_mass', 'original_trace_logp_nats', 'alphabet_trace_logp_nats',
               'exact_return', 'fixed_stop_return', 'free_trials', 'free_goals',
@@ -22,8 +28,8 @@ def load(path):
     return json.loads(path.read_text())
 
 
-def archived_core(runs):
-    core = load(runs/'matched-protocol-summary.json')
+def archived_core(runs, core_path=None):
+    core = load(core_path or runs/'matched-protocol-summary.json')
     for recipe, pairs in core['recipes'].items():
         free = load(runs/'remaining-analyses'/f'free-{recipe}'/'summary.json')
         for seed, pair in sorted(pairs.items()):
@@ -70,8 +76,8 @@ def archived_frozen(runs):
                 yield row
 
 
-def write_archive(path, runs):
-    rows = [*archived_core(runs), *archived_frozen(runs)]
+def write_archive(path, runs, core_path=None):
+    rows = [*archived_core(runs, core_path), *archived_frozen(runs)]
     assert len(rows) == 104
     assert all(0 <= row['exact_return'] <= 1 and 0 <= row['fixed_stop_return'] <= 1 for row in rows)
     with path.open('w', newline='') as handle:
@@ -89,7 +95,7 @@ def core_rows(rows):
             trained = [row for row in selected if row['recipe'] == recipe and row['arm'] == arm]
             assert len(trained) == len(starts) == 3
             means = []
-            for field in FIELDS:
+            for field in CORE_COLUMNS:
                 change = fmean(float(row[field])-float(starts[row['rollout_seed']][field])
                                for row in trained)
                 means.append(f'{change:+.2f}' if 'nats' in field else f'{100*change:+.2f}')
@@ -125,7 +131,7 @@ def write(output, archive):
         r'\begin{tabular}{llrrrrrr}', r'\toprule',
         r' & & \multicolumn{2}{c}{Canonical trace} & & & & \\',
         r'\cmidrule(lr){3-4}',
-        r'Start & Arm & Full vocab. & A--G & First turn & Two-edge & Exact & Fixed STOP \\',
+        ' & '.join(('Start', 'Arm', *CORE_COLUMNS.values())) + r' \\',
         r'\midrule', *core_rows(rows), r'\bottomrule', r'\end{tabular}',
         r'\label{tab:core-endpoints}', r'\end{table}}', '',
         r'\newcommand{\FrozenFreeTable}{%',
@@ -144,7 +150,8 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path, default=Path('paper/critique-tables.tex'))
     parser.add_argument('--archive', type=Path, default=FROM)
     parser.add_argument('--rebuild-archive', action='store_true')
+    parser.add_argument('--core', type=Path, help='Core summary to use with --rebuild-archive')
     args = parser.parse_args()
     if args.rebuild_archive:
-        write_archive(args.archive, Path('runs'))
+        write_archive(args.archive, Path('runs'), args.core)
     write(args.output, args.archive)

@@ -13,7 +13,16 @@ EXTRA_SOURCES = ('graph_retrace.py', 'graph_sft_ablation.py', 'graph_sft_repeat.
 def freeze(core, output):
     manifest = json.loads(core.read_text())
     assert not manifest['smoke']
+    for key in ('dose_rule', 'reward_rule', 'stress_test', 'diagnostic_graphs'):
+        del manifest[key]
     manifest.update(
+        arms={'sft': ['backward_target_loss_off', 'backward_target_loss_on']},
+        primary_endpoint='mean depth-3 exact return conditional on the canonical first backward edge',
+        primary_contrast='backward-target SFT loss on minus off at the starting checkpoint',
+        secondary_contrasts=[
+            'backward-target SFT loss on minus off after matched masked GRPO',
+            'masked GRPO change with backward-target SFT loss on minus change with it off',
+        ],
         blocks=[dict(sft_seed=seed, sft_graph_seed_start=1_600_000 + 1000 * i)
                 for i, seed in enumerate((62, 63))],
         grpo_rollout_seed=52,

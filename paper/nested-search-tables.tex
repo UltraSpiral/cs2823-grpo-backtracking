@@ -1,0 +1,37 @@
+\begin{table}[htbp]
+\centering\small
+\caption{Choices at the matched inner fork. Correct-exit rates are percentages. The history score and changes are in percentage points. The intervals resample layouts.}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & \shortstack{Try sibling\\when correct} & \shortstack{Go outward\\when correct} & \shortstack{History\\score} & Change [95\% interval] \\
+\midrule
+Shared start & 34.23 & 35.88 & -0.01 & -- \\
+Standard 42 & 34.27 & 36.37 & 0.10 & +0.12 [-0.01, +0.24] \\
+Standard 43 & 34.41 & 35.06 & -0.08 & -0.07 [-0.20, +0.07] \\
+Standard 44 & 34.11 & 35.56 & 0.01 & +0.03 [-0.09, +0.15] \\
+Masked 42 & 34.63 & 36.03 & -0.03 & -0.01 [-0.14, +0.12] \\
+Masked 43 & 34.17 & 35.83 & 0.05 & +0.06 [-0.07, +0.20] \\
+Masked 44 & 34.34 & 35.97 & 0.01 & +0.02 [-0.09, +0.14] \\
+\bottomrule
+\end{tabular}
+\label{tab:nested-choices}
+\end{table}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Raw counts with every recovery move chosen by the policy. Each policy has 2,048 runs from matched dead ends and 1,024 free runs from the start. The first three columns count runs from matched dead ends.}
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & \shortstack{Reached\\inner fork} & \shortstack{Correct\\first exit} & \shortstack{Reached\\goal} & \shortstack{Free goals\\after DEAD} & \shortstack{Free goals\\without DEAD} \\
+\midrule
+Shared start & 1,345 & 290 & 79 & 11 & 174 \\
+Standard 42 & 1,726 & 575 & 265 & 53 & 272 \\
+Standard 43 & 1,737 & 591 & 286 & 73 & 292 \\
+Standard 44 & 1,728 & 600 & 274 & 47 & 288 \\
+Masked 42 & 1,699 & 573 & 262 & 57 & 260 \\
+Masked 43 & 1,735 & 580 & 275 & 31 & 244 \\
+Masked 44 & 1,663 & 537 & 232 & 53 & 261 \\
+\bottomrule
+\end{tabular}
+\label{tab:nested-recovery}
+\end{table}

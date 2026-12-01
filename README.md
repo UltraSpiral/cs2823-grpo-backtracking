@@ -71,13 +71,23 @@ the shared policy prepared from the full student checkpoint.
 
 ## Matched-grid results
 
-`runs/matched-protocol-summary.json` contains the 18 runs at rollout
-temperature 1.7. The figure, per-seed table, and masked-subset audit
-regenerate from those records.
+`runs/matched-protocol-summary.json` archives the 18 runs at rollout
+temperature 1.7. Rebuild the core results from the training trajectories,
+sampled evaluations, and exact-return trees with the project's Python
+environment. These commands need neither a GPU nor model weights.
 
 ```bash
-python graph_report.py
+python graph_core_report.py
+python graph_report.py --summary runs/matched-protocol-rebuilt.json
+python graph_critique_tables.py --rebuild-archive --core runs/matched-protocol-rebuilt.json
 ```
+
+The rebuilt JSON preserves the checkpoint paths recorded in the evaluation
+configs, including four paths that now resolve through checkpoint links.
+It reproduces the historical point estimates and per-run bootstrap intervals.
+Its retracing-minus-shortest-path intervals use the fixed
+`CROSS_BOOTSTRAP_SEED` in the assembler. The prompt-only scout appears as
+its separately archived calibration summary.
 
 The exports are in `runs/paper-results/`. Effects are paired against each
 run's starting checkpoint. The figure's bootstrap intervals resample
@@ -85,6 +95,13 @@ held-out graphs for a fixed trained checkpoint. The subset audit applies
 the existing filters and advantage calculation to saved masked rollouts.
 It measures which groups would contribute under those filters on the
 recorded data.
+
+Run the production optimizer checks on CPU with `python graph_optimizer_checks.py`.
+They compare the on-policy gradient against the trajectory-normalized
+log-likelihood gradient and verify that changing a discarded rollout's
+reward leaves the masked gradient and AdamW state unchanged. The same
+change affects the standard update. The checks also cover a flat retained
+all-failure group under tied rewards.
 
 ## Follow-up analyses and draft
 
@@ -132,6 +149,13 @@ shares prompts, target slots, and minibatches. One policy receives loss on
 backward targets and the other gives those targets zero weight. Both are
 evaluated before and after masked GRPO at a fixed rollout seed. The
 SFT manifest records the new training graph ranges.
+New SFT manifests name the starting-policy on-minus-off contrast as primary,
+with the post-GRPO gap and difference in GRPO changes as secondary contrasts.
+The archived manifest contains an inherited dose-comparison label. Its
+summary can be regenerated with the command below. To rerun the historical
+training in an isolated checkout, restore `graph_sft_repeat.py` from
+`runs/review-experiments/sft/frozen-source/` there so its source hash matches
+the archived manifest.
 
 Regenerate the summary and per-seed table from the saved trajectories and
 per-graph scores with:
@@ -186,3 +210,126 @@ evaluation logits for each policy.
 python graph_reward_direction_report.py runs/reward-direction/results \
   runs/reward-direction/manifest.json
 ```
+
+## Independent training schedules
+
+`runs/schedule-replication/manifest.json` freezes two new schedules with
+12 layouts each. Each schedule has three layouts in each stratum formed
+by the goal branch and whether the first displayed forward edge points
+toward it. Rollout seeds 82 and 83 are crossed with the two schedules.
+Both masked reward arms share their checkpoint, schedule, and rollout
+random draws within each pair. The four pairs use the same fresh set of
+128 depth-3 evaluation layouts. Each layout contributes both goal
+assignments and both scripted approaches. The primary endpoint is the
+matched-prefix probability of a backward move conditional on legal action.
+
+```bash
+python graph_schedule_replication_report.py runs/schedule-replication/manifest.json \
+  runs/schedule-replication/results
+```
+
+The report regenerates `summary.json` and `per-block.csv`. Graph-bootstrap
+intervals describe held-out layout variability conditional on a trained
+pair. Schedule means average the two rollout seeds descriptively. Slurm
+job IDs and log locations are in `runs/schedule-replication/jobs.txt`.
+
+## Nested-fork recovery evaluation
+
+The final experiment uses the seven saved retracing checkpoints on 128
+new two-fork layouts. The two scripted histories arrive at the same
+inner fork with the same current observation and budget. Only the earlier
+failed branch changes. The primary score measures whether the policy
+changes which exit it favors with that earlier evidence. In a separate
+test the policy chooses every move from the dead end, and in a third
+it chooses every move from the start.
+
+The manifest under runs/nested-search freezes the analysis, model and code
+hashes, graph layouts, random draws, and the audit of which episodes were
+used in the earlier GRPO updates. The smoke manifest uses distinct layouts.
+Each checkpoint directory saves all seven action scores at the matched
+states and the sampled action strings. The report replays those strings
+in the simulator, reconstructs the outcomes, and estimates paired
+uncertainty across graphs for each saved training seed.
+
+~~~bash
+python graph_nested_report.py check
+python graph_nested_report.py report runs/nested-search/smoke.json runs/nested-search/smoke
+python graph_nested_report.py report runs/nested-search/manifest.json runs/nested-search/results
+python graph_nested_paper.py runs/nested-search/results/summary.json paper/nested-search-tables.tex
+~~~
+
+Use the project Python environment on Kempner. The job record at
+runs/nested-search/jobs.txt lists Slurm IDs and log paths. The manuscript
+and the literature review build from the project root with pdflatex.
+
+## Letter-position baseline
+
+Menu letters name positions in each graph's edge list, so a policy can
+prefer some letter positions whatever the menu says. `graph_letter_baseline.py`
+compares the direction, first-turn, and nested-recovery measures with that
+possibility, using only saved logits and action strings. It runs on CPU in
+about a minute with Python 3.10+ and NumPy and never loads a model.
+
+For each seven-action audit block (retracing and prompt-only core, reward
+seeds 72-74, schedule blocks 0-3) and for the nested inner fork, it reports
+each policy's average letter preference, the observed probability of the
+correct letters, the letter-only prediction from that preference, and the
+content residual (observed minus letter-only) with a 10,000-draw layout
+bootstrap that refits the preference in each draw. For the nested search it
+replays every saved continuation and compares it with a walker that sees
+only the number of edges at each node, and with a second walker that also
+chooses backward or forward at the policy's own rate. It also attributes the
+walker's recovery gain to STOP rates versus letter frequencies with a Shapley
+split. The script also reconstructs the retracing start's supervised target
+pool, reads its readiness check, and summarizes the tabular control. It checks
+its recomputed values against the archived summaries and fails on any mismatch.
+
+```bash
+python graph_letter_baseline.py
+```
+
+The script writes `runs/letter-baseline/summary.json` and the generated table
+macros in `paper/letter-baseline-tables.tex`. The prose appendix is
+`paper/letter-baseline-results.tex`. Repeated runs are byte-identical. The
+walker numbers use 200 simulations per layout and history, with common random
+numbers, so they differ slightly from the 40-run figures in
+`Mechanism_Critique.md`.
+
+## Menu-permutation test
+
+`graph_permutation_eval.py` tests directly whether a saved policy follows menu
+content or letter positions. Each state is rebuilt on a copy of its graph whose
+edge list is reordered (reversed, and two seeded shuffles). This reassigns the
+letters at every node and throughout the history, while the topology, node
+names, goal, and executed moves stay the same; the edge numbers shown in the
+menu change with the order. For each state and destination, the report fits
+
+    p_reordered(destination) = lam * p_original(destination)
+                             + (1 - lam) * p_original(letters that name it after reordering)
+
+so `lam` near 1 means the policy follows the menu content and near 0 means it
+follows letter positions. Intervals resample layouts.
+
+The suites are the seven-action audit's post-turn states, the nested inner fork
+(neutral prompt, retracing policies), and the retracing SFT construction on 128
+fresh layouts (seeds 9,100,000-9,100,127), which includes the post-GOAL return
+states the retracing start was trained on. The 14 core checkpoints are scored;
+the reward and schedule policies were trained in memory and not saved.
+
+```bash
+python graph_permutation_eval.py freeze                       # CPU, writes runs/permutation-test/manifest.json
+python graph_permutation_eval.py check --manifest runs/permutation-test/manifest.json
+sbatch --array=0-13 --output=runs/permutation-test/logs/%x-%A_%a.out \
+  graph_permutation_job.sh runs/permutation-test/manifest.json runs/permutation-test/results
+python graph_permutation_eval.py report --manifest runs/permutation-test/manifest.json \
+  --root runs/permutation-test/results --tex paper/permutation-tables.tex
+```
+
+`check` replays every state under every order and asserts that it reaches the
+same physical state. It also confirms that the estimator returns exactly 0 for a
+synthetic letter-only policy and exactly 1 for a synthetic content-only policy.
+`run` verifies the frozen source and checkpoint hashes, skips policies already
+marked `PASSED`, and rewrites partial output after a requeue. The report
+compares the rescored original order with the archived logits. Differences are
+bfloat16 rounding of the logits (multiples of 0.0625), which depends on batch
+padding.

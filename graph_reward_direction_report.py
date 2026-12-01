@@ -18,15 +18,17 @@ def compare(records, arms, suite):
     return compare_policies(records, arms, suite['seeds'], bootstrap_seed=810_125)
 
 
-def training(directory, arm, manifest):
+def training(directory, arm, manifest, *, schedule='reward', goals=None):
     with (directory/f'{arm}.jsonl').open() as handle:
         rows = [json.loads(line) for line in handle]
-    assert [row['seed'] for row in rows] == manifest['training_graphs']['reward']
+    assert [row['seed'] for row in rows] == manifest['training_graphs'][schedule]
     steps = tokens = 0
     for row in rows:
         tie = arm == 'tied_failures'
         episodes = [SimpleNamespace(**record) for record in row['episodes']]
         assert len(episodes) == manifest['rollouts']
+        if goals is not None:
+            assert all((e.seed, e.goal) == (row['seed'], goals[row['seed']]) for e in episodes)
         assert all(e.training_reward == training_reward(e, tie) for e in episodes)
         retained, weights, status = advantages(episodes, masked=True, tie_failures=tie)
         assert (retained, weights, status) == (row['retained'], row['advantages'], row['status'])
