@@ -1,0 +1,113 @@
+{
+  "training_budget": 14,
+  "training_depth": 3,
+  "rollouts": 48,
+  "temperature": 1.7,
+  "learning_rate": 3e-06,
+  "batch_size": 4,
+  "eval_graph_batch": 8,
+  "tree_batch_size": 24,
+  "rollout_seeds": [
+    72
+  ],
+  "training_graphs": {
+    "reward": [
+      611000,
+      611001,
+      611002,
+      611003,
+      611004,
+      611005,
+      611006,
+      611007,
+      611008,
+      611009,
+      611010,
+      611011
+    ]
+  },
+  "suite": {
+    "depth": 3,
+    "budget": 14,
+    "seeds": [
+      8190000,
+      8190001,
+      8190002,
+      8190003,
+      8190004,
+      8190005,
+      8190006,
+      8190007
+    ]
+  },
+  "diagnostic_suite": {
+    "depth": 3,
+    "budget": 14,
+    "seeds": [
+      8200000,
+      8200001,
+      8200002,
+      8200003
+    ]
+  },
+  "checkpoint": {
+    "path": "lab-storage/models/Qwen2.5-0.5B",
+    "files_sha256": {
+      "model.safetensors": "88c142557820ccad55bb59756bfcfcf891de9cc6202816bd346445188a0ed342",
+      "config.json": "479dcf0c5286339e41ad3992cd08ae88a467c4187587936248e2b7c96283484b",
+      "tokenizer.json": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+      "tokenizer_config.json": "c91efca15ceff6e9ee9424db58a6f59cd41294e550a86cbd07e3c1fb500b34f9"
+    }
+  },
+  "source_manifest_sha256": "d94000d6f86019c2243ba15440186b6be0c6c23b08147b637f56e770227943fd",
+  "source_sha256": {
+    "graph_env.py": "a2320ee2e50fc425e56214c8e2b3018bd9ede834a593b784cce3d81ef6cb1c6c",
+    "graph_train.py": "7740ee8b50b0271cfd0ab0c1d3cc6cdb14bc90da5a7e859b7ef64f09648b0475",
+    "graph_followup.py": "79e763610b31123645c91ecb1c2887695a1d6ab994b106e47fce6b21e1da9365",
+    "graph_free_eval.py": "5fc6c1d04ea2da27358c27fdc774344e7162b7805854e58e755c8078a9a46154",
+    "graph_stop.py": "0f75a7f24a0288b0f330e4ef89db1d4cc6fa8e4eeb93aa2d6fb794f182220265",
+    "graph_confirm.py": "7b355c757094d24f4e7eb34420efc9013427c8e26485b992dbe1586a3fda8c92",
+    "graph_confirm_eval.py": "8c41f77e6896902fce6c566fcfbaab4b85ccba6d0dac4be878f54bacfee7c1dc",
+    "graph_step_probe.py": "8f3cdb87f6095a972362b78a710c8bf825de8634130a88a8d8a5c0802b0e9d92",
+    "graph_confirm_job.sh": "7dd90b820a92b8e49bc76f0e34fda3cabaf57f51cf1dc236630aa80ae083dfb4",
+    "graph_direction.py": "057cb5b8e2d0bcd816665a2c91bd1fa66059cc4c7e10f624afc413b0a05dccf3",
+    "graph_reward_direction.py": "0313c918f33f416b52d2c23f0527b6fc1f0562a6d9378b132087e70995e64231",
+    "graph_reward_direction_job.sh": "c03bca044985fe96126f37c06665a21b089ade5913b600670eba42f14b3335db"
+  },
+  "primary_endpoint": "post-turn probability of backward conditional on a legal action",
+  "primary_contrast": "tied-failure minus original-reward masking, paired by rollout and graph seed",
+  "step_selection": "first active all-failure and mixed retained groups at the untrained start",
+  "step_controls": [
+    "original_reward",
+    "tied_failures",
+    "weight_decay_only",
+    "no_step"
+  ],
+  "step_optimizer": {
+    "name": "AdamW",
+    "weight_decay": 0.01,
+    "initial_moments": "empty"
+  },
+  "goal_and_approach_variants": [
+    [
+      "recorded",
+      "canonical"
+    ],
+    [
+      "recorded",
+      "alternate"
+    ],
+    [
+      "swapped",
+      "canonical"
+    ],
+    [
+      "swapped",
+      "alternate"
+    ]
+  ],
+  "evaluation_temperature": 1.0,
+  "smoke": true,
+  "cluster_manifest_sha256": "197a56b43c8b34278a52cd809895909a5670d9fc0e8e55b311a4933a234e1da5",
+  "cluster_source_manifest_sha256": "322f502fd65a0da39c2a197e3124a0665ebfe4dcdacaa0422a3fc0fa84fe9464"
+}

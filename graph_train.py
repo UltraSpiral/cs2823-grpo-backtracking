@@ -189,13 +189,11 @@ def group_metrics(episodes, retained, status):
                 contributing=len(retained) if status == 'active' else 0, status=status)
 
 
-def update(policy, optimizer, actions, retained, weights, batch_size, *, temperature=1.0,
-           normalizer=None):
-    count = len(retained) if normalizer is None else normalizer
-    examples = [(prompt, choice, old, weight / (count * len(actions[index])))
-                for index, weight in zip(retained, weights)
+def accumulate_update_gradients(policy, actions, retained, weights, batch_size, temperature,
+                                normalizer):
+    examples = [(prompt, choice, old, weight / (normalizer * len(actions[index])))
+                for index, weight in zip(retained, weights, strict=True)
                 for prompt, choice, old in actions[index]]
-    optimizer.zero_grad(set_to_none=True)
     total = 0.
     for start in range(0, len(examples), batch_size):
         prompts, decisions, old, weights = zip(*examples[start:start + batch_size])
@@ -206,6 +204,15 @@ def update(policy, optimizer, actions, retained, weights, batch_size, *, tempera
         loss = -torch.minimum(ratio * weight, ratio.clamp(.8, 1.2) * weight).sum()
         loss.backward()
         total += loss.item()
+    return total
+
+
+def update(policy, optimizer, actions, retained, weights, batch_size, *, temperature=1.0,
+           normalizer=None):
+    count = len(retained) if normalizer is None else normalizer
+    optimizer.zero_grad(set_to_none=True)
+    total = accumulate_update_gradients(policy, actions, retained, weights, batch_size,
+                                        temperature, count)
     norm = torch.nn.utils.clip_grad_norm_(policy.model.parameters(), 1., error_if_nonfinite=True)
     optimizer.step()
     return dict(loss=total, grad_norm=norm.item())

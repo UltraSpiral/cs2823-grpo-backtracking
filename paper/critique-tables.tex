@@ -1,0 +1,45 @@
+\newcommand{\CoreEndpointsTable}{%
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Exploratory depth-3 changes from each shared start. Values are descriptive
+means of three rollout seeds. Trace scores are canonical-edge log probability
+changes in nats per token. Other columns are percentage-point changes.}
+\begin{tabular}{llrrrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Canonical trace} & & & & \\
+\cmidrule(lr){3-4}
+Start & Arm & Full vocab. & A--G & First turn & Two-edge & Exact & Fixed STOP \\
+\midrule
+Prompt only & Standard & -17.57 & +0.60 & +0.59 & +9.21 & +10.18 & +10.12 \\
+Prompt only & Masked & +5.52 & -0.62 & -0.58 & -2.11 & -3.33 & -3.38 \\
+Shortest-path & Standard & -15.00 & -0.24 & -0.24 & +0.25 & +0.52 & +0.49 \\
+Shortest-path & Masked & +1.33 & -0.00 & -0.01 & +0.10 & +0.25 & +0.22 \\
+Retracing & Standard & -5.31 & -0.17 & -0.17 & +1.32 & +1.41 & -0.05 \\
+Retracing & Masked & +14.46 & -0.28 & -0.28 & +1.55 & -0.73 & -1.99 \\
+\bottomrule
+\end{tabular}
+\label{tab:core-endpoints}
+\end{table}}
+
+\newcommand{\FrozenFreeTable}{%
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Unforced search on the frozen depth-3 retracing suite. The three trained
+rows pool four rollout seeds. The shared start is counted once. Each policy
+has eight draws per graph.}
+\begin{tabular}{lrrrrrr}
+\toprule
+Policy & Trials & Goals & Goals without DEAD & Goals after DEAD & STOP & Budget \\
+\midrule
+Shared start & 1,024 & 245 & 240 & 5 & 545 & 234 \\
+Masked & 4,096 & 1,180 & 1,151 & 29 & 103 & 2,813 \\
+Dose-matched standard & 4,096 & 1,075 & 1,058 & 17 & 922 & 2,099 \\
+Standard & 4,096 & 1,263 & 1,226 & 37 & 31 & 2,802 \\
+\bottomrule
+\end{tabular}
+\label{tab:frozen-free}
+\end{table}}

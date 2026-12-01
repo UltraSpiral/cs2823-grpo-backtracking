@@ -1,0 +1,31 @@
+\section{Fresh Reward Comparison and Fixed-Batch Test}
+
+The original reward experiment archived aggregate scores and trajectories. We ran a fresh comparison to retain the action probabilities needed for the direction analysis. The two prompt-only masked policies in each pair shared a starting checkpoint, 12 training layouts, and rollout draws at temperature 1.7. We used three new rollout seeds and 128 fresh depth-3 layouts, with both goal assignments and two scripted approaches per layout. The prespecified comparison was tied failures minus original-reward masking. The primary outcome was the probability of choosing a backward edge conditional on a legal post-turn move, averaging the same prefixes for both policies. The report also includes exact completion, the two-edge action mixture, and a graph-paired bootstrap within each rollout seed.
+
+Changing the reward can affect both an update on a given batch and which batches produce updates. To distinguish these cases at the starting policy, we took the first qualifying mixed retained group and the first qualifying all-failure retained group from the prespecified schedule. For each group we branched from the same weights and empty AdamW state, using the same sampled actions and the same retained indices. We applied the original reward, the tied-failure rule, a zero-gradient weight-decay-only step, and no step. In a mixed group the two reward rules use the same action tokens. In an all-failure group the tied rule leaves degenerate advantages and skips the update. The step results use 16 separate paired layouts. They describe the immediate effect at the initial optimizer state.
+
+\paragraph{Direction improves in the paired reward comparison.}
+Tying failure rewards raised the probability of choosing backward among legal post-turn moves by $1.88$ pp on average. Across the three rollout seeds the gains ranged from $0.86$ to $2.74$ pp (Table~\ref{tab:reward-direction}). Exact completion rose by $2.17$ pp. Fixing both STOP and legality at their original-reward values left a gain of $2.09$ pp. Averaged over substitution orders, direction contributed $+2.33$ pp to exact completion, continuing contributed $+0.01$ pp, legality contributed $+0.05$ pp, and the edge mixture contributed $-0.23$ pp. After scripted arrival, the joint probability of choosing a retreat and returning increased by $2.64$ pp. These effects are conditional on the shared training schedule and starting checkpoint.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Tied-failure versus original-reward masking on the fresh depth-3 suite.
+Absolute exact-return rates are percentages. Changes are percentage points.
+The 95\% intervals resample layouts within each training seed.}
+\begin{tabular}{rrrrrr}
+\toprule
+ & \multicolumn{2}{c}{Exact return} & & & \\
+\cmidrule(lr){2-3}
+Seed & Original & Tied & Change & Direction change [95\% interval] & Fixed STOP and legality \\
+\midrule
+72 & 20.07 & 21.15 & $+1.08$ & $+2.04$ [$+1.25$, $+2.84$] & $+1.33$ \\
+73 & 20.79 & 21.65 & $+0.85$ & $+0.86$ [$+0.39$, $+1.33$] & $+1.19$ \\
+74 & 18.17 & 22.73 & $+4.57$ & $+2.74$ [$+2.19$, $+3.29$] & $+3.76$ \\
+\bottomrule
+\end{tabular}
+\label{tab:reward-direction}
+\end{table}
+
+\paragraph{The fixed-batch effects are small.}
+Each original-reward all-failure step reduced exact completion on the diagnostic layouts, by $0.12$ to $0.16$ pp. Tying failures skipped all three updates and left the starting scores identical. On mixed batches the tied-minus-original exact-return differences were $+0.23$, $+0.15$, and $-0.02$ pp. The within-batch graph intervals span zero for all six exact-return contrasts. The decay-only control moved exact return by $+0.16$ pp on this suite. The single-step results leave room for contributions from changed rewards within an active batch, changed update frequency, and later on-policy trajectories. Across the full runs, original-reward masking used 29 steps and 6,895 action tokens, while tied failures used 26 steps and 4,164 tokens. The direction result holds for the full reward intervention.

@@ -1,0 +1,17 @@
+\section{Results on the frozen evaluation protocol}
+
+\paragraph{Dose-matched comparison.}
+We froze the evaluation protocol after the exploratory grid. The primary outcome was depth-3 exact return after forcing the canonical first backward edge. We evaluated on 128 fresh graphs and used 128 separate depth-6 graphs for a stress test. All three arms started from the same post-goal retracing checkpoint and sampled 12 groups of 48 trajectories at temperature 1.7. We held the training graph schedule fixed across four independent rollout seeds and paired the rollout draws between arms within seed. Evaluation used temperature 1.0.
+
+In the dose-matched standard arm we used the masked arm's update groups and per-group action-token counts. We standardized rewards over the full group of standard rollouts. We selected complete loss trajectories in a seeded random order using only their lengths. We chose the closest feasible token count to the masked target, with at least two trajectories per update. This controls the number of steps and the number of action tokens. The retained gradients can still differ in composition and magnitude. The ordinary standard arm retains the raw-budget comparison. We also measured exact return conditional on forcing the other first edge and under both orders of replacing STOP and non-STOP probabilities. Depth 6 and the alternative measurements are exploratory.
+
+\paragraph{Tying rewards among failures.}
+In three independent rollout blocks we compared prompt-only masked GRPO under the original reward and under a reward that assigned zero to all failures. Successes retained the original move cost. Tying failures can remove gradients favoring shorter failed trajectories. It also makes an all-failure retained group inactive, so the total effect of changing the reward includes changes in which groups contribute. On the depth-3 evaluation we measured unforced goal success and STOP, with eight draws per graph. We also recorded whether the episode reached a wrong leaf, whether it left that leaf by a backward move, and whether it then returned to the fork.
+
+\paragraph{Realized optimizer steps.}
+We captured parameters and AdamW state in memory before and after the first two contributing masked steps for two prespecified rollout seeds. On 12 separate depth-3 graphs we differentiated the exact return probability at the pre-update policy, then projected the actual parameter displacement onto that gradient. We measured the exact-return change after the update on the same graphs. We also split the pre-update loss gradient into success and failure terms, each using the same full retained-group baseline and denominator. These projections describe selected nearby steps and use the same mixed-precision scores as the evaluator.
+
+\paragraph{Independent supervised fine-tuning seeds.}
+We repeated the backward-target loss intervention on two additional SFT seeds. Within each pair we held the prompts, targets, minibatches, and forward and STOP loss weights fixed. We changed the weight on backward targets from zero to one, with the full batch as the denominator in both arms. We evaluated the resulting starting policies and then applied masked GRPO at a fixed rollout seed and graph schedule. The SFT contrasts compare loss on minus loss off, at the start and for the downstream change. This tests sensitivity to SFT seeds with the downstream rollout seed held fixed.
+
+\IfFileExists{paper/review-experiment-results.tex}{\input{paper/review-experiment-results.tex}}{}

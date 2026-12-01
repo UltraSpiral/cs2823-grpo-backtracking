@@ -15,6 +15,26 @@ GRAPH_BATCH = 8
 RNG_SEED = 981_100
 
 
+def trial_record(episode):
+    wrong_leaves = set(episode.graph.leaves) - {episode.goal}
+    wrong_leaf = next((i for i, action in enumerate(episode.trace)
+                       if action['target'] in wrong_leaves), None)
+    retreat = None
+    if wrong_leaf is not None:
+        leaf = episode.trace[wrong_leaf]['target']
+        retreat = next((i for i in range(wrong_leaf + 1, len(episode.trace))
+                        if episode.trace[i]['source'] == leaf
+                        and episode.trace[i]['direction'] == 'backward'), None)
+    returned = retreat is not None and any(
+        action['target'] == episode.graph.fork for action in episode.trace[retreat:])
+    return dict(success=episode.success, backward=episode.backward, moves=episode.move_count,
+                attempts=len(episode.trace), stopped=episode.trace[-1]['direction']=='stop',
+                invalid=sum(action['direction']=='invalid' for action in episode.trace),
+                wrong_leaf_attempt=None if wrong_leaf is None else wrong_leaf + 1,
+                retreat_attempt=None if retreat is None else retreat + 1,
+                returned_after_retreat=returned)
+
+
 def load_config(recipe, seed):
     root = Path('runs') / f'qwen-base-{RECIPES[recipe]}-seed{seed}'
     return json.loads((root/'return-eval/config.json').read_text())
@@ -32,10 +52,7 @@ def evaluate(policy, suite):
         rollout(policy, episodes, uniforms=uniforms)
         for index, seed in enumerate(batch):
             entries = episodes[index * REPLICATES:(index + 1) * REPLICATES]
-            records = [dict(success=e.success, backward=e.backward, moves=e.move_count,
-                            attempts=len(e.trace), stopped=e.trace[-1]['direction']=='stop',
-                            invalid=sum(action['direction']=='invalid' for action in e.trace))
-                       for e in entries]
+            records = [trial_record(episode) for episode in entries]
             assert all(record['attempts']<=budget for record in records)
             yield dict(graph_seed=seed, depth=suite['depth'], budget=budget, rollouts=records)
 

@@ -4,14 +4,15 @@
 \hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
-\title{Can GRPO Learn What It Never Samples?\\[4pt]\large Methods and results draft}
+\title{How Does Masked GRPO Change Retreat Behavior?\\[4pt]\large Evidence from a Graph-Search Task}
 \author{Marc Walden and Shlok Dholakia}
 \date{}
+\input{paper/critique-tables.tex}
 \begin{document}
 \maketitle
 
 \paragraph{Question.}
-Can reinforcement learning improve a strategy when every rollout that executes it is excluded from the policy update? We study backward moves in a graph-search task. The rollout policy can sample them. The masked optimizer discards every trajectory with an executed backward move before computing reward statistics. This lets us ask whether updates on forward-only behavior change how the same model turns back, follows a return path, and completes the return.
+Can updates on trajectories with no executed backward moves change what a model does after a turn? We study this question in a graph-search task. The sampler can produce backward moves. The masked optimizer discards trajectories containing those moves before computing reward statistics. We measure initiating a turn, completing a scripted retreat, and reaching the goal after a wrong turn in free search. These outcomes can move in different directions.
 
 \section{Methods}
 
@@ -20,21 +21,22 @@ We adapted the fork-and-diamond task of \cite{wei2026}. The agent starts one edg
 \[
 r(\tau)=\mathbf{1}\{\text{reached goal}\}-0.01\,\bigl(\text{executed moves}\bigr).
 \]
-Training uses $d=3$ and a budget of 14 attempts. Evaluation uses depth 3 and a separate depth-6 stress test with a budget of 20. A failed branch can be left by a backward move. At interior return states the policy can also move forward or stop.
+Training uses $d=3$ and a budget of 14 attempts. Evaluation uses depth 3 and a separate depth-6 stress test with a budget of 20. The prompt tells the model the fork's identity and to follow backward edges after DEAD. A rule that follows the direction labels and remembers the first branch can solve the task in 4 or 10 moves at depth 3 and 7 or 19 moves at depth 6, depending on the first branch. The wrong-first route leaves four spare attempts at depth 3 and one at depth 6. The depth-6 stress test changes both history length and slack. The harness generates only action letters.
 
 \paragraph{Starting policies.}
 Every core run starts from Qwen2.5-0.5B base \cite{qwen2025}, either directly with the graph prompt or after graph-format SFT. The shortest-path recipe runs 120 SFT updates on successful forward paths. The post-goal retracing recipe runs 320 updates. It includes forward targets, backward targets only after GOAL, and a STOP target at the end of each retrace. One in eight training graphs also supplies a forward-only early STOP demonstration. The recipes use 256 graph layouts and a full-parameter SFT learning rate of $2\times10^{-5}$. These are three starting-policy recipes. Their SFT schedules and STOP targets differ. Within each recipe, standard and masked GRPO share exactly the same starting checkpoint, including across GRPO seeds. In the core grid there is one SFT checkpoint per supervised recipe.
 
 \paragraph{Group-relative updates.}
-The core grid crosses three initializations with standard and masked GRPO \cite{shao2024}, each at GRPO seeds 42--44. Each run samples 12 groups of 48 trajectories with one graph and hidden goal shared within a group. The standard arm uses the complete group. The masked arm first drops every trajectory containing an executed backward move, then computes the reward mean and population standard deviation on the retained group. We skip groups with fewer than two retained trajectories or identical retained rewards. For nondegenerate groups, $A_i=(r_i-\overline r)/\sigma_r$. We make one full-parameter AdamW update per contributing group at $3\times10^{-6}$, with ratio clipping at $0.8$ and $1.2$, gradient clipping at norm 1, and zero KL penalty. We average loss across retained trajectories and across action tokens within each trajectory. Environment tokens receive no policy loss. With $N$ retained trajectories, trajectory length $T_i$, and the new-to-old action likelihood ratio $\rho_{it}$, the objective is
+The core grid crosses three initializations with standard and masked GRPO \cite{shao2024}, each at GRPO seeds 42--44. Each run samples 12 groups of 48 trajectories with one graph and hidden goal shared within a group. The standard arm uses the complete group. The masked arm first drops every trajectory containing an executed backward move, then computes the reward mean and population standard deviation on the retained group. We skip groups with fewer than two retained trajectories or identical retained rewards. For nondegenerate groups, $A_i=(r_i-\overline r)/\sigma_r$. We make one full-parameter AdamW update per contributing group at $3\times10^{-6}$, with ratio clipping at $0.8$ and $1.2$, gradient clipping at norm 1, and zero KL penalty. We average loss across retained trajectories and across action tokens within each trajectory. The objective scores sampled action tokens. With $N$ retained trajectories, trajectory length $T_i$, and the new-to-old action likelihood ratio $\rho_{it}$, the objective is
 \[
 \frac{1}{N}\sum_{i=1}^{N}\frac{1}{T_i}\sum_{t=1}^{T_i}
 \min\!\left(\rho_{it} A_i,\,\operatorname{clip}(\rho_{it},0.8,1.2)A_i\right).
 \]
 Training uses temperature 1.7 over the action alphabet, with the same temperature in the likelihood ratio. Evaluation uses temperature 1.0 over that alphabet.
+Each group is sampled from the current policy and used for a single optimizer step. The old and new parameters are identical when the gradient is evaluated. The likelihood ratio is one under identical forward-pass numerics. The implementation uses bfloat16 forwards and different rollout and training batch shapes. AdamW uses weight decay 0.01.
 
 \paragraph{Return measurements.}
-We use the same 128 held-out graphs per depth across runs. First, we score the probability mass assigned to the two correct edges at the dead leaf. To measure the continuation separately, we force the same first backward action at that leaf and evaluate the remaining correct moves on identical prefixes. We record the original single-edge full-vocabulary log probability and the summed probability of the two correct letters under the action alphabet. The summed score treats the parallel edges as equivalent, while the subsequent prefixes still record which edge was used. We evaluate full returns in two ways. We sample 32 continuations per graph using matched draws, and we enumerate every possible correct return path. If the policy emits STOP or an incorrect action, the forced-return episode fails. This isolates the ability to complete a retreat after the first turn.
+We use the same 128 held-out graphs per depth across runs. First, we score the probability mass assigned to the two correct edges at the dead leaf. These are the only legal move letters at that state. To measure the continuation separately, we force the same first backward action at that leaf and evaluate the remaining correct moves on identical prefixes. The proposal used the log probability of one canonical edge. We retain that score under both the full vocabulary and the action alphabet and report the summed probability of both correct letters. We sample 32 continuations per graph with matched draws and enumerate all uninterrupted correct suffixes. An invalid action, forward move or STOP ends the scripted retreat. The pilot motivated the switch to exact completion for the later frozen contrast.
 
 The exact return probability sums the products of the action probabilities over all valid suffixes. At each prefix $h$, write the probability of a non-STOP action $a$ as $(1-s(h))q(a\mid h)$, where $s$ is the STOP probability and $q$ is the policy conditional on continuing. Let $R(s,q)$ be the exact probability of returning to the fork. The primary decomposition uses a hybrid that keeps the starting policy's STOP probabilities and uses the trained policy's non-STOP distribution at every matching prefix. Its two contributions sum to the exact return gain:
 \[
@@ -48,36 +50,21 @@ The first term measures the effect of changing the conditional choices at baseli
 We pair outcomes within graph and resample graphs 10,000 times for each trained checkpoint. These intervals condition on the trained seed and starting checkpoint. We report individual training seeds alongside their descriptive means. Depth 3 is the in-distribution behavioral comparison and depth 6 is the stress test. The larger held-out suite and STOP diagnostic followed the initial pilot. We also ran a lookup-table policy with independent logits per graph, observable state, and history flag for whether a backward move had occurred. It uses the same group masking and reward calculation, with one tabular policy-gradient step per contributing group. We evaluate it on training graphs to check whether the post-turn states can change when they occur in training.
 
 \section{Core results}
-Table~\ref{tab:core} gives the across-seed exact-return changes. Figure~\ref{fig:effects} shows the per-seed comparisons and their paired graph intervals.
+Table~\ref{tab:core-endpoints} puts the original canonical trace score beside the first-turn, local two-edge, and exact-return outcomes. Figure~\ref{fig:effects} shows per-seed comparisons and their paired graph intervals at both depths. The accompanying per-seed table reports absolute starting and final levels.
 
-\begin{table}[ht]
-\centering
-\caption{Mean change in exact return-to-fork probability, in percentage points, relative to each starting checkpoint. All returns start after the forced first turn. Means are descriptive across three training seeds.}
-\begin{tabular}{lrrrr}
-\toprule
-& \multicolumn{2}{c}{Depth 3} & \multicolumn{2}{c}{Depth 6} \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Starting policy & Standard & Masked & Standard & Masked \\
-\midrule
-Prompt only & $+10.18$ & $-3.33$ & $+1.34$ & $-0.08$ \\
-Shortest-path SFT & $+0.52$ & $+0.25$ & $+0.13$ & $+0.00$ \\
-Post-goal retracing SFT & $+1.41$ & $-0.73$ & $+0.87$ & $+0.70$ \\
-\bottomrule
-\end{tabular}
-\label{tab:core}
-\end{table}
+\CoreEndpointsTable
 
 \paragraph{The starting policy matters.}
 At depth 3, standard GRPO improved exact return probability on all three prompt-only seeds (mean $+10.18$ pp). Masked GRPO reduced it on all three (mean $-3.33$ pp). Holding STOP fixed left this prompt-only loss substantially intact (mean $-3.38$ pp). The shortest-path policy already rarely stopped after a forced turn: its exact STOP rates were $0.11\%$ at depth 3 and $0.15\%$ at depth 6. Changes in exact returns under masking were small and had mixed signs across seeds for this initialization.
 
 \paragraph{Local improvements can coexist with worse returns.}
-In the retracing arm, masked GRPO increased two-edge continuation probability at both depths for every seed. The mean changes were $+1.55$ pp at depth 3 and $+2.92$ pp at depth 6. At depth 3 the three exact-return changes were $+1.18$, $-4.92$, and $+1.55$ pp. For seed 43, the local two-edge score improved $1.69$ pp while the sampled return rate fell $5.81$ pp. For that seed, correctness at the first post-turn state fell from $47.82\%$ to $46.08\%$, while correctness averaged over the final states, conditional on reaching them by a correct edge, rose from $49.34\%$ to $54.67\%$ across graphs. Full return probabilities multiply those two terms within each graph, so the separate means do not determine sequence success. Exact enumeration shows a $4.92$ pp decline without sampling noise. At depth 6 the retracing policy improved exact returns in all three masked runs, by $0.49$ to $1.02$ pp.
+In the retracing arm, masked GRPO increased two-edge continuation probability at both depths for every seed. The mean changes were $+1.55$ pp at depth 3 and $+2.92$ pp at depth 6. The original full-vocabulary trace score fell by $0.28$ nats per action at depth 3 on average. The three exact-return changes were $+1.18$, $-4.92$, and $+1.55$ pp. For seed 43, the local two-edge score improved $1.69$ pp while the sampled return rate fell $5.81$ pp. We reconstructed the first and conditional final steps for each graph, weighting the two routes into the final step by their probabilities. The product of the across-graph means rose from $23.60\%$ to $25.19\%$. Average within-graph products fell from $22.72\%$ to $17.80\%$ as the covariance term went from $-0.88$ to $-7.39$ pp. The association between the two steps explains the reversal across aggregates. The conditional final-step score itself depends on the policy's edge mixture. At depth 6 the masked exact-return changes ranged from $+0.49$ to $+1.02$ pp.
 
 \paragraph{STOP explains most positive retracing effects.}
 The mean depth-6 retracing gain was $0.70$ pp at temperature 1.7. Keeping STOP fixed left $0.10$ pp; changing STOP under the trained conditional choices accounted for the remaining $0.60$ pp. The non-STOP component varied by seed from $-0.075$ to $+0.33$ pp. Changing STOP first, under the starting conditional choices, gives a similar mean STOP component of $0.58$ pp at depth 6. At depth 3, the STOP component was positive in all three retracing seeds, but it did not prevent the seed-43 decline. In a separate temperature-1.0 retracing grid, all six masked exact-return comparisons (three seeds and two depths) improved. Their fixed-STOP intervals all included zero. Together these results show that masked updates can improve persistence after a forced turn, with weaker and less consistent evidence of improved conditional edge choice.
 
 \paragraph{Training exposure and the tabular control.}
-Every standard arm used 576 trajectories in updates. Across the nine masked arms, 1,726 of 5,184 sampled trajectories survived the backward-move filter, and 770 contributed after skipping degenerate groups. The two arms therefore match raw rollout budget. Their effective update volumes differ. The prompt-only arm supplied more retained trajectories than either SFT recipe, but its calibration success was only 12 of 512 free rollouts. The tabular policy verified the distinction between the first turn and later states. Masked updates changed the first-turn probability, but the post-turn logits and exact returns were identical before and after. Standard updates reached and changed some post-turn states on the training graphs.
+Every standard arm used 576 trajectories in updates. Across the nine masked arms, 1,726 of 5,184 sampled trajectories survived the backward-move filter, and 770 contributed after skipping degenerate groups. Of the 3,458 discarded trajectories, 365 first reversed at DEAD, 2,260 first reversed in a branch interior, and 833 first reversed from the fork toward the start. Only 21 of 757 discarded successes ever left DEAD. The mask changes exposure to several kinds of reversal, including detours and inefficient moves. The prompt-only arm supplied more retained trajectories than either SFT recipe. Its calibration success was 12 of 512 free rollouts. In the tabular control, masked updates changed first-turn probability. The independent post-turn logits and exact returns remained identical. Standard updates reached and changed some post-turn states on the training graphs.
 
 \begin{figure}[ht]
 \centering
@@ -88,9 +75,14 @@ Every standard arm used 576 trajectories in updates. Across the nine masked arms
 
 \clearpage
 \IfFileExists{paper/follow-up-results.tex}{\input{paper/follow-up-results.tex}}{}
+\IfFileExists{paper/review-experiment-results.tex}{\input{paper/review-experiments.tex}}{}
+\input{paper/critique-response.tex}
+\IfFileExists{paper/reward-direction-results.tex}{\input{paper/reward-direction-results.tex}}{}
 
 \section{Conclusion}
-For this controlled search task, masked GRPO changes a behavior even when rollouts that execute it never enter the update. With post-goal retracing SFT it reliably raised local continuation probabilities, and much of its successful-return gain came from stopping less. Prompt-only starts can instead lose return ability under masking. Distinguishing local action probability, completion rate, and the tendency to stop gives a more precise account of what transferred.
+On this graph-search task, group-relative updates changed post-turn behavior even though the optimizer saw only trajectories with zero executed backward moves. In the frozen retracing block, masking improved exact completion after a forced turn, with the gain largely reproduced by changing STOP probabilities. In the saved core policies, choosing to turn more often could coincide with worse completion after the turn. In a fresh prompt-only comparison, tying failure rewards improved choice of backward edges among legal actions, and the gain in scripted completion survived fixing both STOP and legality. The fixed-batch evidence for the contribution of individual early updates was uncertain.
+
+Autonomous recovery remains a separate outcome. In the frozen free-search records, most additional goals were reached on episodes that never visited DEAD. The evidence supports changes to action choice and scripted retreat in a constrained, direction-labeled task. Generalization across graph schedules, topologies, and model families remains open.
 
 \begin{thebibliography}{9}
 \bibitem{wei2026} Stanley Wei and Juno Kim. Provable Benefits of RLVR over SFT for Reasoning Models: Learning to Backtrack Efficiently. ICML, 2026. \url{https://proceedings.mlr.press/v306/wei26o.html}

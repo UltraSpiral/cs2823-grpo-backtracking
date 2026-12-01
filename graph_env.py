@@ -102,16 +102,20 @@ class Episode:
                     reward=self.reward)
 
 
-def advantages(episodes, masked):
+def advantages(episodes, masked, *, tie_failures=False):
     retained = [i for i, episode in enumerate(episodes) if not (masked and episode.backward)]
     if len(retained) < 2:
         return retained, [], 'too_few'
-    rewards = [episodes[i].reward for i in retained]
+    rewards = [training_reward(episodes[i], tie_failures) for i in retained]
     scale = pstdev(rewards)
     if not scale:
         return retained, [], 'flat'
     mean = fmean(rewards)
     return retained, [(reward - mean) / scale for reward in rewards], 'active'
+
+
+def training_reward(episode, tie_failures):
+    return 0. if tie_failures and not episode.success else episode.reward
 
 
 def select_update_terms(episodes, retained, weights, subset=None):
