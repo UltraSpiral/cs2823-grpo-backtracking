@@ -23,10 +23,17 @@ The paper's main remaining limit is model size. The replication repeats the star
 - **Grid.** Each start × {original, tied} reward × {standard, masked} × 3 GRPO seeds = 36 runs, with the same evaluation, fork probe, and decision rules.
 - **GPUs.** H100/H200 only (80 GB). fp32 AdamW at 1.5B needs ~25 GB before activations, and the partition's A100s have 40 GB.
 
-### Next steps
-1. GPU pilot (`scale pilot`): memory and time per SFT step, GRPO group, and evaluation at 0.5B vs 1.5B; sets job time limits.
-2. Freeze the start manifests, run the CPU checks, then a smoke run; queue the 12-seed study behind it.
-3. Select starts → freeze the grid → check → 36 runs.
-4. Report with the same rules; add a "does it hold at 1.5B?" subsection; update the abstract and conclusion.
+### Progress
+- [x] **Model.** Weights hash matches the download record (revision `8faed761`); tokenizer identical to 0.5B.
+- [x] **CPU checks.** `runs/scale/starts-full.json` differs from the 0.5B manifest only in the allowed keys, and all 12 seeds' 3,200 SFT examples equal the original recipe (`runs/scale/checks/check-starts-full.txt`).
+- [x] **GPU pilot** (`runs/scale/pilot/pilot.json`, H100).
+  - Peak memory at 1.5B: 28.9 GB for SFT and 40.5 GB for GRPO. That exceeds the 40 GB A100s, which confirms the H100/H200 restriction.
+  - Slowdown vs 0.5B: 1.33× per SFT step, 1.75× per GRPO group, 2.33× per evaluation (7.4 min each).
+  - Projected run times: about 45–50 min per SFT seed and 70–90 min per GRPO run. Job limits are set to 3 h and 4 h.
+  - Untrained 1.5B base: 89% valid moves, 25% free success.
+- [x] **Smoke run** of the start study (1 seed, 8 steps): completed end to end.
+- [ ] **Start study:** 12 SFT seeds, job `65627222`, running.
+- [ ] **Selection.** The pre-registered rule (`starts select`) picks the first 3 qualifying seeds. Then the grid is frozen and checked, and the 36 runs are submitted with a 4 h limit (chained automatically in the working session).
+- [ ] **Report** with `resume report-grid`. Add a "Does it hold at 1.5B?" subsection to Part 3; update the abstract and conclusion.
 
-Expected wall time: about half a day to a day, mostly cluster time. Risk: too few 1.5B seeds qualify. All 12 seeds are pre-registered to limit this.
+Expected: start study about 1 h; grid about 1.5–2 h once GPUs are free. Risk: fewer than 3 of the 12 seeds qualify (at 0.5B, 3 of 6 did).
