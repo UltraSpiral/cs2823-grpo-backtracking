@@ -206,13 +206,13 @@ def outcome(episode):
     """What a GRPO training rollout did: first-branch success, recovery, or how a failure after DEAD ended."""
     if episode['success'] and not episode['backward']:
         return 'first'
-    if episode['success']:
-        return 'recovered'
     dead, = set(episode['leaves']) - {episode['goal']}
     moves = [a for a in episode['actions'] if a['direction'] in ('forward', 'backward', 'stop')]
     arrivals = [i for i, a in enumerate(moves) if a['direction'] == 'forward' and a['target'] == dead]
     if not arrivals:
         return 'other'
+    if episode['success']:
+        return 'recovered'
     after = moves[arrivals[0] + 1:]
     if not after or after[0]['direction'] == 'stop':
         return 'stop_dead'
