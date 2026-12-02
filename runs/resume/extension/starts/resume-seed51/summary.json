@@ -1,0 +1,4167 @@
+{
+  "task": {
+    "label": "resume-seed51",
+    "arm": "resume",
+    "seed": 51
+  },
+  "steps": [
+    {
+      "step": 40,
+      "seconds": 133,
+      "free_calibration": {
+        "free_success": 0.30859375,
+        "successes": 158,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.8249870039854444
+      },
+      "forced_return": {
+        "3": {
+          "returned": 67,
+          "stop": 3,
+          "incorrect": 186,
+          "budget": 0
+        },
+        "6": {
+          "returned": 7,
+          "stop": 3,
+          "incorrect": 246,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.3977039598326986,
+          "failed": 0.3971291387056254,
+          "back": 0.19143495702620883,
+          "stop": 0.01185468057512383,
+          "invalid": 0.0018772638603434207,
+          "untried_given_legal": 0.40324997612054014,
+          "failed_given_legal": 0.4026532794046716
+        },
+        "1.7": {
+          "untried": 0.379211891612553,
+          "failed": 0.3790024523266359,
+          "back": 0.18589004302709422,
+          "stop": 0.0417693251385762,
+          "invalid": 0.014126287895140734,
+          "untried_given_legal": 0.4016822236337117,
+          "failed_given_legal": 0.4014287195504971
+        }
+      },
+      "lambda_return": -0.001895006739481008,
+      "return_accuracy": 0.5010392323634173,
+      "backward_after_dead": 0.5066618853536297,
+      "fork_untried": 0.379211891612553,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": false,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 16,
+          "contributing": 142,
+          "active_groups_with_retained_success": 14,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 16,
+          "contributing": 228,
+          "active_groups_with_retained_success": 13,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0019396767790421216,
+                "interval_95": [
+                  0.00038823888649642803,
+                  0.0034626053830516218
+                ]
+              },
+              "edge": {
+                "estimate": 0.0015363978004941743,
+                "interval_95": [
+                  0.0005763449004690212,
+                  0.0024764598481869233
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5066618853536297
+              },
+              "reversed": {
+                "observed": 0.49988201678884786,
+                "letter_only": 0.49946074552515746,
+                "content_only": 0.5066618853536297
+              },
+              "shuffle_1": {
+                "observed": 0.49950311833558864,
+                "letter_only": 0.4989888672523682,
+                "content_only": 0.5066618853536297
+              },
+              "shuffle_2": {
+                "observed": 0.49748921748741753,
+                "letter_only": 0.49711888020299416,
+                "content_only": 0.5066618853536297
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0019396767790421216,
+                "interval_95": [
+                  0.00038823888649642803,
+                  0.0034626053830516218
+                ]
+              },
+              "edge": {
+                "estimate": 0.0015363978004941743,
+                "interval_95": [
+                  0.0005763449004690212,
+                  0.0024764598481869233
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5066618853536297
+              },
+              "reversed": {
+                "observed": 0.49988201678884786,
+                "letter_only": 0.49946074552515746,
+                "content_only": 0.5066618853536297
+              },
+              "shuffle_1": {
+                "observed": 0.49950311833558864,
+                "letter_only": 0.4989888672523682,
+                "content_only": 0.5066618853536297
+              },
+              "shuffle_2": {
+                "observed": 0.49748921748741753,
+                "letter_only": 0.49711888020299416,
+                "content_only": 0.5066618853536297
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.00010012675441003333,
+                "interval_95": [
+                  -0.0005701660571640206,
+                  0.0007819612310605589
+                ]
+              },
+              "edge": {
+                "estimate": 0.000340704236531116,
+                "interval_95": [
+                  4.0500137577150114e-05,
+                  0.000640552073387613
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.34606534787314247
+              },
+              "reversed": {
+                "observed": 0.31897323734517474,
+                "letter_only": 0.3193343099969234,
+                "content_only": 0.34606534787314247
+              },
+              "shuffle_1": {
+                "observed": 0.33852561433397815,
+                "letter_only": 0.33738225535947675,
+                "content_only": 0.34606534787314247
+              },
+              "shuffle_2": {
+                "observed": 0.33090195857606025,
+                "letter_only": 0.3311521894207959,
+                "content_only": 0.34606534787314247
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 2.7904230407839325e-06,
+                "interval_95": [
+                  -0.0010030218624626707,
+                  0.001050613420429665
+                ]
+              },
+              "edge": {
+                "estimate": 0.0005943212681465327,
+                "interval_95": [
+                  0.00026101834351364875,
+                  0.0009382461515026459
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.332995668862213
+              },
+              "reversed": {
+                "observed": 0.3304178501704747,
+                "letter_only": 0.3316258810814041,
+                "content_only": 0.332995668862213
+              },
+              "shuffle_1": {
+                "observed": 0.3416832644583606,
+                "letter_only": 0.3412122794056288,
+                "content_only": 0.332995668862213
+              },
+              "shuffle_2": {
+                "observed": 0.32557416581715837,
+                "letter_only": 0.3262599390303346,
+                "content_only": 0.332995668862213
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0001978365573785167,
+                "interval_95": [
+                  -0.0009774848865367245,
+                  0.0013899177308900577
+                ]
+              },
+              "edge": {
+                "estimate": 8.594147137200825e-05,
+                "interval_95": [
+                  -0.00039900046969213777,
+                  0.0005645152773662454
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.35913502688407195
+              },
+              "reversed": {
+                "observed": 0.30752862451987484,
+                "letter_only": 0.3070427389124427,
+                "content_only": 0.35913502688407195
+              },
+              "shuffle_1": {
+                "observed": 0.33536796420959575,
+                "letter_only": 0.3335522313133247,
+                "content_only": 0.35913502688407195
+              },
+              "shuffle_2": {
+                "observed": 0.33622975133496213,
+                "letter_only": 0.33604443981125715,
+                "content_only": 0.35913502688407195
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0008429765208453096,
+                "interval_95": [
+                  -0.0008928806442210178,
+                  0.0026738165683981773
+                ]
+              },
+              "edge": {
+                "estimate": 0.00030620942259859,
+                "interval_95": [
+                  -0.0005957968796998623,
+                  0.001235558525819099
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4812348534495216
+              },
+              "reversed": {
+                "observed": 0.48009294890512866,
+                "letter_only": 0.4807044771658484,
+                "content_only": 0.4812348534495216
+              },
+              "shuffle_1": {
+                "observed": 0.48439317759094713,
+                "letter_only": 0.4839359710252677,
+                "content_only": 0.4812348534495216
+              },
+              "shuffle_2": {
+                "observed": 0.48169063445474986,
+                "letter_only": 0.48117695741627103,
+                "content_only": 0.4812348534495216
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.001895006739481008,
+                "interval_95": [
+                  -0.005676012717002582,
+                  0.0019419903296785956
+                ]
+              },
+              "edge": {
+                "estimate": -0.0013806974717056966,
+                "interval_95": [
+                  -0.0032171750921807683,
+                  0.0004879172710146596
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5010392323634173
+              },
+              "reversed": {
+                "observed": 0.503861446596105,
+                "letter_only": 0.5057512753630458,
+                "content_only": 0.5010392323634173
+              },
+              "shuffle_1": {
+                "observed": 0.5083337170607697,
+                "letter_only": 0.5077555949550845,
+                "content_only": 0.5010392323634173
+              },
+              "shuffle_2": {
+                "observed": 0.49280907593378853,
+                "letter_only": 0.4925645789257248,
+                "content_only": 0.5010392323634173
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0019046336187638082,
+                "interval_95": [
+                  -0.00027546209645117715,
+                  0.004152640354486334
+                ]
+              },
+              "edge": {
+                "estimate": 0.001007901798197089,
+                "interval_95": [
+                  -0.0005017533626127142,
+                  0.0024905551083272757
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.40392834779353265
+              },
+              "reversed": {
+                "observed": 0.3992935830194662,
+                "letter_only": 0.39863188713870995,
+                "content_only": 0.40392834779353265
+              },
+              "shuffle_1": {
+                "observed": 0.42342296199878526,
+                "letter_only": 0.4232987350769616,
+                "content_only": 0.40392834779353265
+              },
+              "shuffle_2": {
+                "observed": 0.4029129888787079,
+                "letter_only": 0.40399016323560455,
+                "content_only": 0.40392834779353265
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.0006210669646689274,
+                "interval_95": [
+                  -0.004343533752314445,
+                  0.0030639320541102893
+                ]
+              },
+              "edge": {
+                "estimate": 7.10076890874302e-05,
+                "interval_95": [
+                  -0.0018616193064743074,
+                  0.0021037290807410956
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5000837273636204
+              },
+              "reversed": {
+                "observed": 0.49672413415698347,
+                "letter_only": 0.49669397398222037,
+                "content_only": 0.5000837273636204
+              },
+              "shuffle_1": {
+                "observed": 0.4909377459172055,
+                "letter_only": 0.49043496506960393,
+                "content_only": 0.5000837273636204
+              },
+              "shuffle_2": {
+                "observed": 0.5099610157637321,
+                "letter_only": 0.5083827329971505,
+                "content_only": 0.5000837273636204
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.004165742406116604,
+                "interval_95": [
+                  0.0013234634974506466,
+                  0.006976409164455503
+                ]
+              },
+              "edge": {
+                "estimate": 0.0018269129681765786,
+                "interval_95": [
+                  0.00012678794204815493,
+                  0.0035089098996617016
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 80,
+      "seconds": 267,
+      "free_calibration": {
+        "free_success": 0.314453125,
+        "successes": 161,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.8982254697286013
+      },
+      "forced_return": {
+        "3": {
+          "returned": 61,
+          "stop": 2,
+          "incorrect": 193,
+          "budget": 0
+        },
+        "6": {
+          "returned": 9,
+          "stop": 2,
+          "incorrect": 245,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4022019799035721,
+          "failed": 0.40265214879449035,
+          "back": 0.18618904087447732,
+          "stop": 0.008239935587796225,
+          "invalid": 0.0007168948396640398,
+          "untried_given_legal": 0.4058378271158959,
+          "failed_given_legal": 0.4062923782690343
+        },
+        "1.7": {
+          "untried": 0.385472295802302,
+          "failed": 0.3858243428624515,
+          "back": 0.18464366670787855,
+          "stop": 0.03559555224073195,
+          "invalid": 0.00846414238663598,
+          "untried_given_legal": 0.4032392799851153,
+          "failed_given_legal": 0.4036091634396273
+        }
+      },
+      "lambda_return": 0.0008183171202599618,
+      "return_accuracy": 0.5084040330079101,
+      "backward_after_dead": 0.5050587840617732,
+      "fork_untried": 0.385472295802302,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 10,
+          "contributing": 69,
+          "active_groups_with_retained_success": 10,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 16,
+          "contributing": 169,
+          "active_groups_with_retained_success": 15,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0010165961260505019,
+                "interval_95": [
+                  -0.0005188275746430982,
+                  0.0025608653237728226
+                ]
+              },
+              "edge": {
+                "estimate": 0.0013613323835579602,
+                "interval_95": [
+                  0.0004023047798314576,
+                  0.0023188338516182206
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5050587840617732
+              },
+              "reversed": {
+                "observed": 0.5039837807680996,
+                "letter_only": 0.5070028738084374,
+                "content_only": 0.5050587840617732
+              },
+              "shuffle_1": {
+                "observed": 0.5015899150701135,
+                "letter_only": 0.5039510965468184,
+                "content_only": 0.5050587840617732
+              },
+              "shuffle_2": {
+                "observed": 0.49040567797744083,
+                "letter_only": 0.492645411707422,
+                "content_only": 0.5050587840617732
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0010165961260505019,
+                "interval_95": [
+                  -0.0005188275746430982,
+                  0.0025608653237728226
+                ]
+              },
+              "edge": {
+                "estimate": 0.0013613323835579602,
+                "interval_95": [
+                  0.0004023047798314576,
+                  0.0023188338516182206
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5050587840617732
+              },
+              "reversed": {
+                "observed": 0.5039837807680996,
+                "letter_only": 0.5070028738084374,
+                "content_only": 0.5050587840617732
+              },
+              "shuffle_1": {
+                "observed": 0.5015899150701135,
+                "letter_only": 0.5039510965468184,
+                "content_only": 0.5050587840617732
+              },
+              "shuffle_2": {
+                "observed": 0.49040567797744083,
+                "letter_only": 0.492645411707422,
+                "content_only": 0.5050587840617732
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0005243647305148423,
+                "interval_95": [
+                  -0.0005798191272780405,
+                  0.0016699814532633432
+                ]
+              },
+              "edge": {
+                "estimate": 0.00026143561503319746,
+                "interval_95": [
+                  -0.0006060544151165898,
+                  0.0011727336098040601
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3396354912016999
+              },
+              "reversed": {
+                "observed": 0.33461318087821046,
+                "letter_only": 0.33445678434098397,
+                "content_only": 0.3396354912016999
+              },
+              "shuffle_1": {
+                "observed": 0.3392232406546571,
+                "letter_only": 0.3398098114671882,
+                "content_only": 0.3396354912016999
+              },
+              "shuffle_2": {
+                "observed": 0.33589344380639125,
+                "letter_only": 0.33518234836108707,
+                "content_only": 0.3396354912016999
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.00015698350704081954,
+                "interval_95": [
+                  -0.0012131227333808277,
+                  0.0015686750000376117
+                ]
+              },
+              "edge": {
+                "estimate": -1.8253163571245798e-05,
+                "interval_95": [
+                  -0.0011367576844754958,
+                  0.001136229474036718
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3279497060523134
+              },
+              "reversed": {
+                "observed": 0.35266668747087615,
+                "letter_only": 0.3520211705433378,
+                "content_only": 0.3279497060523134
+              },
+              "shuffle_1": {
+                "observed": 0.35297848190732817,
+                "letter_only": 0.3535762966700327,
+                "content_only": 0.3279497060523134
+              },
+              "shuffle_2": {
+                "observed": 0.32396876263186164,
+                "letter_only": 0.3235367740436112,
+                "content_only": 0.3279497060523134
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0008901604242428837,
+                "interval_95": [
+                  -0.000492849029798193,
+                  0.002296167047822714
+                ]
+              },
+              "edge": {
+                "estimate": 0.0005400414213953384,
+                "interval_95": [
+                  -0.0005782345215126458,
+                  0.0016714901160891416
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3513212763510864
+              },
+              "reversed": {
+                "observed": 0.31655967428554477,
+                "letter_only": 0.31689239813863007,
+                "content_only": 0.3513212763510864
+              },
+              "shuffle_1": {
+                "observed": 0.325467999401986,
+                "letter_only": 0.3260433262643436,
+                "content_only": 0.3513212763510864
+              },
+              "shuffle_2": {
+                "observed": 0.34781812498092085,
+                "letter_only": 0.34682792267856294,
+                "content_only": 0.3513212763510864
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.000992674961011649,
+                "interval_95": [
+                  -0.0006732970085856909,
+                  0.002680336611350777
+                ]
+              },
+              "edge": {
+                "estimate": -0.00011208974134440019,
+                "interval_95": [
+                  -0.001386178073004631,
+                  0.0011784335532623777
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.48065929586724676
+              },
+              "reversed": {
+                "observed": 0.4793433374084036,
+                "letter_only": 0.4804097871752143,
+                "content_only": 0.48065929586724676
+              },
+              "shuffle_1": {
+                "observed": 0.4856684307109445,
+                "letter_only": 0.48646762808501415,
+                "content_only": 0.48065929586724676
+              },
+              "shuffle_2": {
+                "observed": 0.48532017054237536,
+                "letter_only": 0.48522728650483044,
+                "content_only": 0.48065929586724676
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0008183171202599618,
+                "interval_95": [
+                  -0.0027092952842904853,
+                  0.004377212462494087
+                ]
+              },
+              "edge": {
+                "estimate": -0.0005873030579757344,
+                "interval_95": [
+                  -0.0030842376014831884,
+                  0.001820614553603033
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5084040330079101
+              },
+              "reversed": {
+                "observed": 0.4987627497040743,
+                "letter_only": 0.5017270133284369,
+                "content_only": 0.5084040330079101
+              },
+              "shuffle_1": {
+                "observed": 0.5030588029145782,
+                "letter_only": 0.5055369266283322,
+                "content_only": 0.5084040330079101
+              },
+              "shuffle_2": {
+                "observed": 0.482288081292781,
+                "letter_only": 0.48351675335014616,
+                "content_only": 0.5084040330079101
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0017157764123587826,
+                "interval_95": [
+                  -0.0007480469728377139,
+                  0.004223269421027521
+                ]
+              },
+              "edge": {
+                "estimate": -9.752591474409365e-05,
+                "interval_95": [
+                  -0.0019584426784373084,
+                  0.0017307544051605914
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.40665383580432096
+              },
+              "reversed": {
+                "observed": 0.3986663066256039,
+                "letter_only": 0.39821910409623795,
+                "content_only": 0.40665383580432096
+              },
+              "shuffle_1": {
+                "observed": 0.4354359361340713,
+                "letter_only": 0.43636303826902273,
+                "content_only": 0.40665383580432096
+              },
+              "shuffle_2": {
+                "observed": 0.4258735955824209,
+                "letter_only": 0.42471402858362395,
+                "content_only": 0.40665383580432096
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0007671775089679614,
+                "interval_95": [
+                  -0.002620986605504435,
+                  0.004130269175171373
+                ]
+              },
+              "edge": {
+                "estimate": -0.0001996287401792587,
+                "interval_95": [
+                  -0.002711105159109692,
+                  0.002281956987689692
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4899172887580462
+              },
+              "reversed": {
+                "observed": 0.5002624405041328,
+                "letter_only": 0.5001879025614798,
+                "content_only": 0.4899172887580462
+              },
+              "shuffle_1": {
+                "observed": 0.4933943057957475,
+                "letter_only": 0.49245062444969195,
+                "content_only": 0.4899172887580462
+              },
+              "shuffle_2": {
+                "observed": 0.5180755472719469,
+                "letter_only": 0.5171944486201179,
+                "content_only": 0.4899172887580462
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0008289928810566576,
+                "interval_95": [
+                  -0.0016072860705072984,
+                  0.0033228071127006224
+                ]
+              },
+              "edge": {
+                "estimate": 0.0008087082191575714,
+                "interval_95": [
+                  -0.0009112457626076006,
+                  0.0025892015121923707
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 160,
+      "seconds": 410,
+      "free_calibration": {
+        "free_success": 0.32421875,
+        "successes": 166,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.9505277044854882
+      },
+      "forced_return": {
+        "3": {
+          "returned": 66,
+          "stop": 2,
+          "incorrect": 188,
+          "budget": 0
+        },
+        "6": {
+          "returned": 7,
+          "stop": 0,
+          "incorrect": 249,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.40473753680162916,
+          "failed": 0.4060580188646661,
+          "back": 0.18635729136289772,
+          "stop": 0.0020431888133594263,
+          "invalid": 0.0008039641574476378,
+          "untried_given_legal": 0.40589200743629694,
+          "failed_given_legal": 0.40721738396340657
+        },
+        "1.7": {
+          "untried": 0.3931338572069523,
+          "failed": 0.39379353761616764,
+          "back": 0.1889202402457148,
+          "stop": 0.01530836659001759,
+          "invalid": 0.008843998341147602,
+          "untried_given_legal": 0.40286035106898416,
+          "failed_given_legal": 0.4035404640070235
+        }
+      },
+      "lambda_return": 0.0018002869019828345,
+      "return_accuracy": 0.4958791858705282,
+      "backward_after_dead": 0.5033904324239035,
+      "fork_untried": 0.3931338572069523,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 8,
+          "contributing": 71,
+          "active_groups_with_retained_success": 8,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 15,
+          "contributing": 125,
+          "active_groups_with_retained_success": 14,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -6.033726629000609e-05,
+                "interval_95": [
+                  -0.0013855499526474694,
+                  0.00128941412103199
+                ]
+              },
+              "edge": {
+                "estimate": 0.0001986260673906571,
+                "interval_95": [
+                  -0.0006529330892151799,
+                  0.0010604636784772247
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5033904324239035
+              },
+              "reversed": {
+                "observed": 0.49363902474309235,
+                "letter_only": 0.4963786051160519,
+                "content_only": 0.5033904324239035
+              },
+              "shuffle_1": {
+                "observed": 0.4982392549395635,
+                "letter_only": 0.49877493552130653,
+                "content_only": 0.5033904324239035
+              },
+              "shuffle_2": {
+                "observed": 0.49909713861378346,
+                "letter_only": 0.5003843225434803,
+                "content_only": 0.5033904324239035
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -6.033726629000609e-05,
+                "interval_95": [
+                  -0.0013855499526474694,
+                  0.00128941412103199
+                ]
+              },
+              "edge": {
+                "estimate": 0.0001986260673906571,
+                "interval_95": [
+                  -0.0006529330892151799,
+                  0.0010604636784772247
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5033904324239035
+              },
+              "reversed": {
+                "observed": 0.49363902474309235,
+                "letter_only": 0.4963786051160519,
+                "content_only": 0.5033904324239035
+              },
+              "shuffle_1": {
+                "observed": 0.4982392549395635,
+                "letter_only": 0.49877493552130653,
+                "content_only": 0.5033904324239035
+              },
+              "shuffle_2": {
+                "observed": 0.49909713861378346,
+                "letter_only": 0.5003843225434803,
+                "content_only": 0.5033904324239035
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.000144835153586169,
+                "interval_95": [
+                  -0.0009933763781817045,
+                  0.0013045597947903954
+                ]
+              },
+              "edge": {
+                "estimate": 0.00033198352273888885,
+                "interval_95": [
+                  -0.00046627638829724316,
+                  0.0011454358407053452
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.34797163222850064
+              },
+              "reversed": {
+                "observed": 0.3099047999822114,
+                "letter_only": 0.3094337629396029,
+                "content_only": 0.34797163222850064
+              },
+              "shuffle_1": {
+                "observed": 0.33370764427622224,
+                "letter_only": 0.3340015632498868,
+                "content_only": 0.34797163222850064
+              },
+              "shuffle_2": {
+                "observed": 0.32993035384845315,
+                "letter_only": 0.32931516383236153,
+                "content_only": 0.34797163222850064
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0004105065513701719,
+                "interval_95": [
+                  -0.0008662922416292183,
+                  0.0017270091305719504
+                ]
+              },
+              "edge": {
+                "estimate": 0.0004839345099957687,
+                "interval_95": [
+                  -0.0004758663947329024,
+                  0.0014591198182013357
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3291490727593452
+              },
+              "reversed": {
+                "observed": 0.3229286121168371,
+                "letter_only": 0.32319283513205577,
+                "content_only": 0.3291490727593452
+              },
+              "shuffle_1": {
+                "observed": 0.33606165278562955,
+                "letter_only": 0.3357640900882599,
+                "content_only": 0.3291490727593452
+              },
+              "shuffle_2": {
+                "observed": 0.3287856004494244,
+                "letter_only": 0.3278444683326587,
+                "content_only": 0.3291490727593452
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.00012056483402630147,
+                "interval_95": [
+                  -0.0016333190981622113,
+                  0.0013989415029988703
+                ]
+              },
+              "edge": {
+                "estimate": 0.00018034465619916584,
+                "interval_95": [
+                  -0.0008873199782413697,
+                  0.0012533723657816337
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3667941916976561
+              },
+              "reversed": {
+                "observed": 0.2968809878475857,
+                "letter_only": 0.29567469074715,
+                "content_only": 0.3667941916976561
+              },
+              "shuffle_1": {
+                "observed": 0.33135363576681487,
+                "letter_only": 0.33223903641151364,
+                "content_only": 0.3667941916976561
+              },
+              "shuffle_2": {
+                "observed": 0.3310751072474819,
+                "letter_only": 0.33078585933206445,
+                "content_only": 0.3667941916976561
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0014253166488696096,
+                "interval_95": [
+                  0.00012707479319297403,
+                  0.002737749597227124
+                ]
+              },
+              "edge": {
+                "estimate": 0.0012109903402501138,
+                "interval_95": [
+                  0.00015923622359934942,
+                  0.0022890641123001682
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.48071816547946156
+              },
+              "reversed": {
+                "observed": 0.4806191467298625,
+                "letter_only": 0.4800163412589141,
+                "content_only": 0.48071816547946156
+              },
+              "shuffle_1": {
+                "observed": 0.48440204552209953,
+                "letter_only": 0.4844226147795879,
+                "content_only": 0.48071816547946156
+              },
+              "shuffle_2": {
+                "observed": 0.47944594988366773,
+                "letter_only": 0.4795594228721356,
+                "content_only": 0.48071816547946156
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0018002869019828345,
+                "interval_95": [
+                  -0.0010877817335852448,
+                  0.004670171657424003
+                ]
+              },
+              "edge": {
+                "estimate": 0.001177336113672311,
+                "interval_95": [
+                  -0.0006541944445776801,
+                  0.0029648339589679663
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4958791858705282
+              },
+              "reversed": {
+                "observed": 0.5020411250327835,
+                "letter_only": 0.5026077271181474,
+                "content_only": 0.4958791858705282
+              },
+              "shuffle_1": {
+                "observed": 0.5111864907859992,
+                "letter_only": 0.5112852505634947,
+                "content_only": 0.4958791858705282
+              },
+              "shuffle_2": {
+                "observed": 0.4868458931688011,
+                "letter_only": 0.48819340831120267,
+                "content_only": 0.4958791858705282
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.0002468104393645637,
+                "interval_95": [
+                  -0.002748343559545533,
+                  0.002226216604798364
+                ]
+              },
+              "edge": {
+                "estimate": 0.00016760653952936207,
+                "interval_95": [
+                  -0.0018444435782207602,
+                  0.002155964061833274
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.40365723127028896
+              },
+              "reversed": {
+                "observed": 0.4013435255550129,
+                "letter_only": 0.4022646570315301,
+                "content_only": 0.40365723127028896
+              },
+              "shuffle_1": {
+                "observed": 0.4212224531037764,
+                "letter_only": 0.42105552513002903,
+                "content_only": 0.40365723127028896
+              },
+              "shuffle_2": {
+                "observed": 0.3992009714454343,
+                "letter_only": 0.39849024002981387,
+                "content_only": 0.40365723127028896
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.002594660162585743,
+                "interval_95": [
+                  -0.00019533793624251563,
+                  0.005318501627709032
+                ]
+              },
+              "edge": {
+                "estimate": 0.0025342833292423296,
+                "interval_95": [
+                  0.0005057658084919624,
+                  0.004532586418596853
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5040876121929814
+              },
+              "reversed": {
+                "observed": 0.4988349790143663,
+                "letter_only": 0.4963007975133729,
+                "content_only": 0.5040876121929814
+              },
+              "shuffle_1": {
+                "observed": 0.48920739646736144,
+                "letter_only": 0.48924352382046066,
+                "content_only": 0.5040876121929814
+              },
+              "shuffle_2": {
+                "observed": 0.512168495817651,
+                "letter_only": 0.5114600288542294,
+                "content_only": 0.5040876121929814
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0011709652548064558,
+                "interval_95": [
+                  -0.001253715534365983,
+                  0.0036646223552569824
+                ]
+              },
+              "edge": {
+                "estimate": 0.00039827224671068023,
+                "interval_95": [
+                  -0.0015852580328444416,
+                  0.002475326650785242
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 320,
+      "seconds": 556,
+      "free_calibration": {
+        "free_success": 0.357421875,
+        "successes": 183,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.918174133558749
+      },
+      "forced_return": {
+        "3": {
+          "returned": 64,
+          "stop": 2,
+          "incorrect": 190,
+          "budget": 0
+        },
+        "6": {
+          "returned": 8,
+          "stop": 0,
+          "incorrect": 248,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4072699215255085,
+          "failed": 0.40425032327813165,
+          "back": 0.18671912673875474,
+          "stop": 0.0015769377534615057,
+          "invalid": 0.00018369070414361825,
+          "untried_given_legal": 0.40798492991011553,
+          "failed_given_legal": 0.40496590040841984
+        },
+        "1.7": {
+          "untried": 0.3974448562748883,
+          "failed": 0.395822597727132,
+          "back": 0.18943971212231575,
+          "stop": 0.013485160550543416,
+          "invalid": 0.0038076733251204923,
+          "untried_given_legal": 0.40442138035781816,
+          "failed_given_legal": 0.4028005470411945
+        }
+      },
+      "lambda_return": 0.002950822152228168,
+      "return_accuracy": 0.4994733352439291,
+      "backward_after_dead": 0.5000617611683553,
+      "fork_untried": 0.3974448562748883,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 3,
+          "contributing": 20,
+          "active_groups_with_retained_success": 3,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 14,
+          "contributing": 118,
+          "active_groups_with_retained_success": 13,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0035865137502982714,
+                "interval_95": [
+                  0.0014173766621671153,
+                  0.005795652870391463
+                ]
+              },
+              "edge": {
+                "estimate": 0.0023877022768908213,
+                "interval_95": [
+                  0.0011411561589077864,
+                  0.0036158354281253693
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5000617611683553
+              },
+              "reversed": {
+                "observed": 0.49640151663515036,
+                "letter_only": 0.5026190701605642,
+                "content_only": 0.5000617611683553
+              },
+              "shuffle_1": {
+                "observed": 0.49556286130913074,
+                "letter_only": 0.5017397623352707,
+                "content_only": 0.5000617611683553
+              },
+              "shuffle_2": {
+                "observed": 0.48884753122059843,
+                "letter_only": 0.4949882049608681,
+                "content_only": 0.5000617611683553
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0035865137502982714,
+                "interval_95": [
+                  0.0014173766621671153,
+                  0.005795652870391463
+                ]
+              },
+              "edge": {
+                "estimate": 0.0023877022768908213,
+                "interval_95": [
+                  0.0011411561589077864,
+                  0.0036158354281253693
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5000617611683553
+              },
+              "reversed": {
+                "observed": 0.49640151663515036,
+                "letter_only": 0.5026190701605642,
+                "content_only": 0.5000617611683553
+              },
+              "shuffle_1": {
+                "observed": 0.49556286130913074,
+                "letter_only": 0.5017397623352707,
+                "content_only": 0.5000617611683553
+              },
+              "shuffle_2": {
+                "observed": 0.48884753122059843,
+                "letter_only": 0.4949882049608681,
+                "content_only": 0.5000617611683553
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.0008038936204694514,
+                "interval_95": [
+                  -0.0021669271750903766,
+                  0.000618785686949574
+                ]
+              },
+              "edge": {
+                "estimate": 0.0007157875911931467,
+                "interval_95": [
+                  4.7193696508206e-05,
+                  0.001394808348277616
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.34241294306683445
+              },
+              "reversed": {
+                "observed": 0.3250311710737004,
+                "letter_only": 0.32636270519032556,
+                "content_only": 0.34241294306683445
+              },
+              "shuffle_1": {
+                "observed": 0.33746853960833056,
+                "letter_only": 0.33825690437356,
+                "content_only": 0.34241294306683445
+              },
+              "shuffle_2": {
+                "observed": 0.3325881907332839,
+                "letter_only": 0.33240158726721014,
+                "content_only": 0.34241294306683445
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.0005926693224725355,
+                "interval_95": [
+                  -0.0020970104708265404,
+                  0.0010415096353919315
+                ]
+              },
+              "edge": {
+                "estimate": 0.0008618583786014989,
+                "interval_95": [
+                  -2.7741209580740386e-06,
+                  0.0017438300936808088
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.33079618003706995
+              },
+              "reversed": {
+                "observed": 0.34279588169023334,
+                "letter_only": 0.3439085370772752,
+                "content_only": 0.33079618003706995
+              },
+              "shuffle_1": {
+                "observed": 0.3486679384345387,
+                "letter_only": 0.3481311614840212,
+                "content_only": 0.33079618003706995
+              },
+              "shuffle_2": {
+                "observed": 0.3266640078436559,
+                "letter_only": 0.32530334321673327,
+                "content_only": 0.33079618003706995
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": -0.0010159511062895162,
+                "interval_95": [
+                  -0.0027573229091463996,
+                  0.0008153141695705635
+                ]
+              },
+              "edge": {
+                "estimate": 0.0005694079195112156,
+                "interval_95": [
+                  -0.00024840330226210436,
+                  0.0014274223267076982
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.35402970609659895
+              },
+              "reversed": {
+                "observed": 0.3072664604571675,
+                "letter_only": 0.30881687330337587,
+                "content_only": 0.35402970609659895
+              },
+              "shuffle_1": {
+                "observed": 0.32626914078212244,
+                "letter_only": 0.3283826472630988,
+                "content_only": 0.35402970609659895
+              },
+              "shuffle_2": {
+                "observed": 0.33851237362291187,
+                "letter_only": 0.3394998313176871,
+                "content_only": 0.35402970609659895
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.004553068642219943,
+                "interval_95": [
+                  0.0020156158181775475,
+                  0.007163093944440222
+                ]
+              },
+              "edge": {
+                "estimate": 0.002166150695822521,
+                "interval_95": [
+                  0.0007434050666671,
+                  0.0036249835633894245
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4848459246381953
+              },
+              "reversed": {
+                "observed": 0.4831637615739724,
+                "letter_only": 0.4793102705256125,
+                "content_only": 0.4848459246381953
+              },
+              "shuffle_1": {
+                "observed": 0.48768796977694234,
+                "letter_only": 0.48596828688753435,
+                "content_only": 0.4848459246381953
+              },
+              "shuffle_2": {
+                "observed": 0.48679089159169864,
+                "letter_only": 0.48282047271501083,
+                "content_only": 0.4848459246381953
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.002950822152228168,
+                "interval_95": [
+                  -0.0011665025283964475,
+                  0.007092489537725813
+                ]
+              },
+              "edge": {
+                "estimate": 0.0036070093409627524,
+                "interval_95": [
+                  0.0014980370597226977,
+                  0.005732379888510276
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4994733352439291
+              },
+              "reversed": {
+                "observed": 0.4962076596923735,
+                "letter_only": 0.5013612032953976,
+                "content_only": 0.4994733352439291
+              },
+              "shuffle_1": {
+                "observed": 0.501386157658607,
+                "letter_only": 0.5065700281112674,
+                "content_only": 0.4994733352439291
+              },
+              "shuffle_2": {
+                "observed": 0.48007558313450654,
+                "letter_only": 0.4849151923991964,
+                "content_only": 0.4994733352439291
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.008010371058355545,
+                "interval_95": [
+                  0.0037820424882574174,
+                  0.012564634821019462
+                ]
+              },
+              "edge": {
+                "estimate": 0.0015191070346873999,
+                "interval_95": [
+                  -0.0008633009023408199,
+                  0.004068632700814581
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.41029421470243144
+              },
+              "reversed": {
+                "observed": 0.40170545987904155,
+                "letter_only": 0.40060371045100385,
+                "content_only": 0.41029421470243144
+              },
+              "shuffle_1": {
+                "observed": 0.4326461546118361,
+                "letter_only": 0.43038804394185004,
+                "content_only": 0.41029421470243144
+              },
+              "shuffle_2": {
+                "observed": 0.4186039828873624,
+                "letter_only": 0.41391407569530464,
+                "content_only": 0.41029421470243144
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.006028204268716032,
+                "interval_95": [
+                  0.0009013930329948102,
+                  0.011106610498739289
+                ]
+              },
+              "edge": {
+                "estimate": 0.0034884355714125625,
+                "interval_95": [
+                  0.0005820004714279547,
+                  0.006377708132136333
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5074943690003435
+              },
+              "reversed": {
+                "observed": 0.5108490143030366,
+                "letter_only": 0.49661261779313176,
+                "content_only": 0.5074943690003435
+              },
+              "shuffle_1": {
+                "observed": 0.5015106894778308,
+                "letter_only": 0.4931566671366435,
+                "content_only": 0.5074943690003435
+              },
+              "shuffle_2": {
+                "observed": 0.5275996544010589,
+                "letter_only": 0.5151789515406784,
+                "content_only": 0.5074943690003435
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.0012603257384861323,
+                "interval_95": [
+                  -0.001378010128493045,
+                  0.0038579636755226732
+                ]
+              },
+              "edge": {
+                "estimate": -0.0011656771526197764,
+                "interval_95": [
+                  -0.002614329871147817,
+                  0.0003163574448051568
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 640,
+      "seconds": 711,
+      "free_calibration": {
+        "free_success": 0.400390625,
+        "successes": 205,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.9240217582031935
+      },
+      "forced_return": {
+        "3": {
+          "returned": 57,
+          "stop": 2,
+          "incorrect": 197,
+          "budget": 0
+        },
+        "6": {
+          "returned": 5,
+          "stop": 0,
+          "incorrect": 251,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4081625725735906,
+          "failed": 0.4056472203319687,
+          "back": 0.18477614545958573,
+          "stop": 0.0013828369410106471,
+          "invalid": 3.1224693844253575e-05,
+          "untried_given_legal": 0.40873967797862343,
+          "failed_given_legal": 0.4062189516380854
+        },
+        "1.7": {
+          "untried": 0.3980203390401865,
+          "failed": 0.39669659935147283,
+          "back": 0.19224810597491246,
+          "stop": 0.01176960678764359,
+          "invalid": 0.00126534884578462,
+          "untried_given_legal": 0.40327845489775227,
+          "failed_given_legal": 0.40192894934952117
+        }
+      },
+      "lambda_return": 0.00242830544603485,
+      "return_accuracy": 0.4758886100326972,
+      "backward_after_dead": 0.4767670582499717,
+      "fork_untried": 0.3980203390401865,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 8,
+          "contributing": 70,
+          "active_groups_with_retained_success": 8,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 15,
+          "contributing": 129,
+          "active_groups_with_retained_success": 14,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.02855272827803639,
+                "interval_95": [
+                  0.015624918008236701,
+                  0.041397503625162674
+                ]
+              },
+              "edge": {
+                "estimate": 0.019971608748401305,
+                "interval_95": [
+                  0.014514914943288743,
+                  0.02546697841352304
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4767670582499717
+              },
+              "reversed": {
+                "observed": 0.4688940341396057,
+                "letter_only": 0.4969709362384171,
+                "content_only": 0.4767670582499717
+              },
+              "shuffle_1": {
+                "observed": 0.468778849743604,
+                "letter_only": 0.494363168299329,
+                "content_only": 0.4767670582499717
+              },
+              "shuffle_2": {
+                "observed": 0.4657771854875891,
+                "letter_only": 0.4993461968712589,
+                "content_only": 0.4767670582499717
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.02855272827803639,
+                "interval_95": [
+                  0.015624918008236701,
+                  0.041397503625162674
+                ]
+              },
+              "edge": {
+                "estimate": 0.019971608748401305,
+                "interval_95": [
+                  0.014514914943288743,
+                  0.02546697841352304
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4767670582499717
+              },
+              "reversed": {
+                "observed": 0.4688940341396057,
+                "letter_only": 0.4969709362384171,
+                "content_only": 0.4767670582499717
+              },
+              "shuffle_1": {
+                "observed": 0.468778849743604,
+                "letter_only": 0.494363168299329,
+                "content_only": 0.4767670582499717
+              },
+              "shuffle_2": {
+                "observed": 0.4657771854875891,
+                "letter_only": 0.4993461968712589,
+                "content_only": 0.4767670582499717
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.005167078565901446,
+                "interval_95": [
+                  -0.006070821670683127,
+                  0.0163560954772841
+                ]
+              },
+              "edge": {
+                "estimate": 0.014249761996208742,
+                "interval_95": [
+                  0.009791412915300734,
+                  0.018804870440989045
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3443311815959758
+              },
+              "reversed": {
+                "observed": 0.32290772229451625,
+                "letter_only": 0.3245976267229897,
+                "content_only": 0.3443311815959758
+              },
+              "shuffle_1": {
+                "observed": 0.33649732538229665,
+                "letter_only": 0.33617907595625807,
+                "content_only": 0.3443311815959758
+              },
+              "shuffle_2": {
+                "observed": 0.33427143052544916,
+                "letter_only": 0.3347646736202932,
+                "content_only": 0.3443311815959758
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.005353471238828793,
+                "interval_95": [
+                  -0.006027405910497304,
+                  0.01681371145330938
+                ]
+              },
+              "edge": {
+                "estimate": 0.015087205524487427,
+                "interval_95": [
+                  0.01058899620499479,
+                  0.019701620341378866
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.33689518305198674
+              },
+              "reversed": {
+                "observed": 0.3310171814064392,
+                "letter_only": 0.3447019959228526,
+                "content_only": 0.33689518305198674
+              },
+              "shuffle_1": {
+                "observed": 0.3351538801351195,
+                "letter_only": 0.33687767522018924,
+                "content_only": 0.33689518305198674
+              },
+              "shuffle_2": {
+                "observed": 0.3251788523071664,
+                "letter_only": 0.3267222707569179,
+                "content_only": 0.33689518305198674
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.004980714092449534,
+                "interval_95": [
+                  -0.006108496983696414,
+                  0.01620038243107482
+                ]
+              },
+              "edge": {
+                "estimate": 0.013413200990784047,
+                "interval_95": [
+                  0.008781474343126257,
+                  0.018148059175908254
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.35176718013996483
+              },
+              "reversed": {
+                "observed": 0.3147982631825933,
+                "letter_only": 0.30449325752312684,
+                "content_only": 0.35176718013996483
+              },
+              "shuffle_1": {
+                "observed": 0.33784077062947376,
+                "letter_only": 0.33548047669232695,
+                "content_only": 0.35176718013996483
+              },
+              "shuffle_2": {
+                "observed": 0.3433640087437319,
+                "letter_only": 0.3428070764836685,
+                "content_only": 0.35176718013996483
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.07374589413769926,
+                "interval_95": [
+                  0.05932358503361466,
+                  0.08906481154177509
+                ]
+              },
+              "edge": {
+                "estimate": 0.04637250535783468,
+                "interval_95": [
+                  0.03860507442298897,
+                  0.054159842331083924
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5020791882684353
+              },
+              "reversed": {
+                "observed": 0.49835062734355395,
+                "letter_only": 0.4789450116449389,
+                "content_only": 0.5020791882684353
+              },
+              "shuffle_1": {
+                "observed": 0.5038685381202292,
+                "letter_only": 0.4870811880174316,
+                "content_only": 0.5020791882684353
+              },
+              "shuffle_2": {
+                "observed": 0.5058740220150109,
+                "letter_only": 0.48317730816804394,
+                "content_only": 0.5020791882684353
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.00242830544603485,
+                "interval_95": [
+                  -0.012227097500859561,
+                  0.016755762792163436
+                ]
+              },
+              "edge": {
+                "estimate": -0.009129917873770793,
+                "interval_95": [
+                  -0.016522544825993822,
+                  -0.0018267260418042945
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4758886100326972
+              },
+              "reversed": {
+                "observed": 0.4761685221609089,
+                "letter_only": 0.5030198750072071,
+                "content_only": 0.4758886100326972
+              },
+              "shuffle_1": {
+                "observed": 0.48022047474311325,
+                "letter_only": 0.5056037766408067,
+                "content_only": 0.4758886100326972
+              },
+              "shuffle_2": {
+                "observed": 0.46705923227400153,
+                "letter_only": 0.4964352754219098,
+                "content_only": 0.4758886100326972
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.06032140878743623,
+                "interval_95": [
+                  0.03861113989480072,
+                  0.08349215984167836
+                ]
+              },
+              "edge": {
+                "estimate": 0.04754433189348357,
+                "interval_95": [
+                  0.03258512360585799,
+                  0.06276230601596533
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.41022535492296297
+              },
+              "reversed": {
+                "observed": 0.40924892280899705,
+                "letter_only": 0.4075589230723986,
+                "content_only": 0.41022535492296297
+              },
+              "shuffle_1": {
+                "observed": 0.4307510600737669,
+                "letter_only": 0.42601860405979425,
+                "content_only": 0.41022535492296297
+              },
+              "shuffle_2": {
+                "observed": 0.4326976634054012,
+                "letter_only": 0.41522337267015297,
+                "content_only": 0.41022535492296297
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.15888675387830442,
+                "interval_95": [
+                  0.13136501158294311,
+                  0.18730185221340803
+                ]
+              },
+              "edge": {
+                "estimate": 0.10066082600191559,
+                "interval_95": [
+                  0.08610206829588654,
+                  0.11533095558647928
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.5741966831769095
+              },
+              "reversed": {
+                "observed": 0.5650835847934774,
+                "letter_only": 0.4905631925689409,
+                "content_only": 0.5741966831769095
+              },
+              "shuffle_1": {
+                "observed": 0.5640753405205764,
+                "letter_only": 0.49908989137287535,
+                "content_only": 0.5741966831769095
+              },
+              "shuffle_2": {
+                "observed": 0.5812769910608251,
+                "letter_only": 0.5038963086631236,
+                "content_only": 0.5741966831769095
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.018650981496431865,
+                "interval_95": [
+                  0.007337584169489343,
+                  0.03042981306984141
+                ]
+              },
+              "edge": {
+                "estimate": 0.011576665425188773,
+                "interval_95": [
+                  0.003659220736721005,
+                  0.019614140099512723
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 960,
+      "seconds": 839,
+      "free_calibration": {
+        "free_success": 0.5703125,
+        "successes": 292,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.99322951929587
+      },
+      "forced_return": {
+        "3": {
+          "returned": 167,
+          "stop": 0,
+          "incorrect": 89,
+          "budget": 0
+        },
+        "6": {
+          "returned": 10,
+          "stop": 7,
+          "incorrect": 239,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4271247161386678,
+          "failed": 0.44782021095234975,
+          "back": 0.12436955278870658,
+          "stop": 0.0006725389290812082,
+          "invalid": 1.2981191194661469e-05,
+          "untried_given_legal": 0.4274189593939476,
+          "failed_given_legal": 0.4481205437255764
+        },
+        "1.7": {
+          "untried": 0.4152279900591747,
+          "failed": 0.4310151147922619,
+          "back": 0.14416297814709358,
+          "stop": 0.008771587449239825,
+          "invalid": 0.0008223295522299495,
+          "untried_given_legal": 0.419259967093345,
+          "failed_given_legal": 0.435175677224748
+        }
+      },
+      "lambda_return": 0.584592137800664,
+      "return_accuracy": 0.7635964511502382,
+      "backward_after_dead": 0.7322025330286158,
+      "fork_untried": 0.4152279900591747,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": true,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 1,
+          "contributing": 2,
+          "active_groups_with_retained_success": 1,
+          "signal": false
+        },
+        "1.7": {
+          "active_groups": 12,
+          "contributing": 327,
+          "active_groups_with_retained_success": 12,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6379449915155809,
+                "interval_95": [
+                  0.6022139581657452,
+                  0.67236595235055
+                ]
+              },
+              "edge": {
+                "estimate": 0.4111988176346028,
+                "interval_95": [
+                  0.39164978815690443,
+                  0.4305482181083197
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.7322025330286158
+              },
+              "reversed": {
+                "observed": 0.7461394492406613,
+                "letter_only": 0.5848573207034882,
+                "content_only": 0.7322025330286158
+              },
+              "shuffle_1": {
+                "observed": 0.6917859126903719,
+                "letter_only": 0.5356133267547,
+                "content_only": 0.7322025330286158
+              },
+              "shuffle_2": {
+                "observed": 0.7276085432328969,
+                "letter_only": 0.47561877297875227,
+                "content_only": 0.7322025330286158
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6379449915155809,
+                "interval_95": [
+                  0.6022139581657452,
+                  0.67236595235055
+                ]
+              },
+              "edge": {
+                "estimate": 0.4111988176346028,
+                "interval_95": [
+                  0.39164978815690443,
+                  0.4305482181083197
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.7322025330286158
+              },
+              "reversed": {
+                "observed": 0.7461394492406613,
+                "letter_only": 0.5848573207034882,
+                "content_only": 0.7322025330286158
+              },
+              "shuffle_1": {
+                "observed": 0.6917859126903719,
+                "letter_only": 0.5356133267547,
+                "content_only": 0.7322025330286158
+              },
+              "shuffle_2": {
+                "observed": 0.7276085432328969,
+                "letter_only": 0.47561877297875227,
+                "content_only": 0.7322025330286158
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.27578664782062673,
+                "interval_95": [
+                  0.22817534461637345,
+                  0.32425035904667854
+                ]
+              },
+              "edge": {
+                "estimate": 0.23336324725079705,
+                "interval_95": [
+                  0.20273939881025474,
+                  0.26384611358693927
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3060448359799931
+              },
+              "reversed": {
+                "observed": 0.24818390037964885,
+                "letter_only": 0.3216874706702152,
+                "content_only": 0.3060448359799931
+              },
+              "shuffle_1": {
+                "observed": 0.2785399917558208,
+                "letter_only": 0.34387939087756947,
+                "content_only": 0.3060448359799931
+              },
+              "shuffle_2": {
+                "observed": 0.2777095612584235,
+                "letter_only": 0.32496359989584456,
+                "content_only": 0.3060448359799931
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.2781232501162813,
+                "interval_95": [
+                  0.2305619629245883,
+                  0.32671591109953624
+                ]
+              },
+              "edge": {
+                "estimate": 0.2366822137686199,
+                "interval_95": [
+                  0.20535200133695647,
+                  0.26746451138434074
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.43223492101482974
+              },
+              "reversed": {
+                "observed": 0.36356443369328584,
+                "letter_only": 0.3275671678818492,
+                "content_only": 0.43223492101482974
+              },
+              "shuffle_1": {
+                "observed": 0.39985459321617706,
+                "letter_only": 0.32475427316740685,
+                "content_only": 0.43223492101482974
+              },
+              "shuffle_2": {
+                "observed": 0.3991682526075243,
+                "letter_only": 0.34177671045006164,
+                "content_only": 0.43223492101482974
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.27339375592430576,
+                "interval_95": [
+                  0.22517678861311932,
+                  0.32193670888797804
+                ]
+              },
+              "edge": {
+                "estimate": 0.22996253975807018,
+                "interval_95": [
+                  0.19956147180964387,
+                  0.260322666996607
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.1798547509451564
+              },
+              "reversed": {
+                "observed": 0.13280336706601187,
+                "letter_only": 0.3158077734585812,
+                "content_only": 0.1798547509451564
+              },
+              "shuffle_1": {
+                "observed": 0.15722539029546448,
+                "letter_only": 0.3630045085877321,
+                "content_only": 0.1798547509451564
+              },
+              "shuffle_2": {
+                "observed": 0.15625086990932263,
+                "letter_only": 0.3081504893416274,
+                "content_only": 0.1798547509451564
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6441578818806607,
+                "interval_95": [
+                  0.6184612499193334,
+                  0.6700979241866419
+                ]
+              },
+              "edge": {
+                "estimate": 0.36777120711132616,
+                "interval_95": [
+                  0.34743000073312197,
+                  0.38860651697000903
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8027481045742725
+              },
+              "reversed": {
+                "observed": 0.8084214044792624,
+                "letter_only": 0.4165136595581792,
+                "content_only": 0.8027481045742725
+              },
+              "shuffle_1": {
+                "observed": 0.8082127688030442,
+                "letter_only": 0.5062541702081178,
+                "content_only": 0.8027481045742725
+              },
+              "shuffle_2": {
+                "observed": 0.8105711589170583,
+                "letter_only": 0.4797543811767187,
+                "content_only": 0.8027481045742725
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.584592137800664,
+                "interval_95": [
+                  0.5354185160379056,
+                  0.6341623304401919
+                ]
+              },
+              "edge": {
+                "estimate": 0.38966114718778544,
+                "interval_95": [
+                  0.3630243395850026,
+                  0.41663052018630825
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.7635964511502382
+              },
+              "reversed": {
+                "observed": 0.7797090225403301,
+                "letter_only": 0.539370006893171,
+                "content_only": 0.7635964511502382
+              },
+              "shuffle_1": {
+                "observed": 0.7596495451670934,
+                "letter_only": 0.5297680275336499,
+                "content_only": 0.7635964511502382
+              },
+              "shuffle_2": {
+                "observed": 0.7963361368457247,
+                "letter_only": 0.493809013163794,
+                "content_only": 0.7635964511502382
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.2518323641622512,
+                "interval_95": [
+                  0.20684337788203794,
+                  0.2983332258639322
+                ]
+              },
+              "edge": {
+                "estimate": 0.19519475076935738,
+                "interval_95": [
+                  0.15872064841874317,
+                  0.2323634218701707
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.48681877752648095
+              },
+              "reversed": {
+                "observed": 0.4829473570018593,
+                "letter_only": 0.38664140335007713,
+                "content_only": 0.48681877752648095
+              },
+              "shuffle_1": {
+                "observed": 0.5219763433488535,
+                "letter_only": 0.42484261197671486,
+                "content_only": 0.48681877752648095
+              },
+              "shuffle_2": {
+                "observed": 0.46050755124757287,
+                "letter_only": 0.3799110878759604,
+                "content_only": 0.48681877752648095
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 1.0000021697913513,
+                "interval_95": [
+                  0.9999555820230841,
+                  1.0000505496221308
+                ]
+              },
+              "edge": {
+                "estimate": 0.4662946951664078,
+                "interval_95": [
+                  0.4391367546256138,
+                  0.49371826786870593
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.9998644215222023
+              },
+              "reversed": {
+                "observed": 0.999870810156896,
+                "letter_only": 0.30859344032723857,
+                "content_only": 0.9998644215222023
+              },
+              "shuffle_1": {
+                "observed": 0.9998942051660901,
+                "letter_only": 0.5234460919982873,
+                "content_only": 0.9998644215222023
+              },
+              "shuffle_2": {
+                "observed": 0.9998379848231346,
+                "letter_only": 0.5156213958400226,
+                "content_only": 0.9998644215222023
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.16068774247805367,
+                "interval_95": [
+                  0.11743000888452332,
+                  0.2042017182333236
+                ]
+              },
+              "edge": {
+                "estimate": 0.13388266667817658,
+                "interval_95": [
+                  0.09745547258166148,
+                  0.16752340836027957
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 1280,
+      "seconds": 973,
+      "free_calibration": {
+        "free_success": 0.462890625,
+        "successes": 237,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.989778890279516
+      },
+      "forced_return": {
+        "3": {
+          "returned": 196,
+          "stop": 2,
+          "incorrect": 58,
+          "budget": 0
+        },
+        "6": {
+          "returned": 79,
+          "stop": 11,
+          "incorrect": 166,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.45553716949740736,
+          "failed": 0.43500528309199116,
+          "back": 0.10693167949770636,
+          "stop": 0.002448499153603005,
+          "invalid": 7.7368759292131e-05,
+          "untried_given_legal": 0.45665922325224617,
+          "failed_given_legal": 0.4361160893928904
+        },
+        "1.7": {
+          "untried": 0.42657508601336275,
+          "failed": 0.41420496502404924,
+          "back": 0.14010986489739868,
+          "stop": 0.016913215821895828,
+          "invalid": 0.0021968682432935032,
+          "untried_given_legal": 0.43480335321639896,
+          "failed_given_legal": 0.4222636246994308
+        }
+      },
+      "lambda_return": 0.5724645395789805,
+      "return_accuracy": 0.8187593734987979,
+      "backward_after_dead": 0.8459001240545733,
+      "fork_untried": 0.42657508601336275,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": false,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 8,
+          "contributing": 158,
+          "active_groups_with_retained_success": 8,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 16,
+          "contributing": 410,
+          "active_groups_with_retained_success": 15,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5672409577571657,
+                "interval_95": [
+                  0.5264769893816403,
+                  0.6067811120555107
+                ]
+              },
+              "edge": {
+                "estimate": 0.3973628337938817,
+                "interval_95": [
+                  0.3763340882323744,
+                  0.41819501343639015
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8459001240545733
+              },
+              "reversed": {
+                "observed": 0.8329220813010615,
+                "letter_only": 0.48978551687948474,
+                "content_only": 0.8459001240545733
+              },
+              "shuffle_1": {
+                "observed": 0.8124743810633492,
+                "letter_only": 0.5401731145637002,
+                "content_only": 0.8459001240545733
+              },
+              "shuffle_2": {
+                "observed": 0.8352087435076084,
+                "letter_only": 0.4832294435101483,
+                "content_only": 0.8459001240545733
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5672409577571657,
+                "interval_95": [
+                  0.5264769893816403,
+                  0.6067811120555107
+                ]
+              },
+              "edge": {
+                "estimate": 0.3973628337938817,
+                "interval_95": [
+                  0.3763340882323744,
+                  0.41819501343639015
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8459001240545733
+              },
+              "reversed": {
+                "observed": 0.8329220813010615,
+                "letter_only": 0.48978551687948474,
+                "content_only": 0.8459001240545733
+              },
+              "shuffle_1": {
+                "observed": 0.8124743810633492,
+                "letter_only": 0.5401731145637002,
+                "content_only": 0.8459001240545733
+              },
+              "shuffle_2": {
+                "observed": 0.8352087435076084,
+                "letter_only": 0.4832294435101483,
+                "content_only": 0.8459001240545733
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.2670107827753887,
+                "interval_95": [
+                  0.22199428740259372,
+                  0.31432868428781086
+                ]
+              },
+              "edge": {
+                "estimate": 0.21214067380764123,
+                "interval_95": [
+                  0.1787937296411365,
+                  0.24739815401896517
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.2972332966073485
+              },
+              "reversed": {
+                "observed": 0.2511306150085172,
+                "letter_only": 0.32527097454734133,
+                "content_only": 0.2972332966073485
+              },
+              "shuffle_1": {
+                "observed": 0.2800786246247216,
+                "letter_only": 0.34870443910636656,
+                "content_only": 0.2972332966073485
+              },
+              "shuffle_2": {
+                "observed": 0.2788261263367676,
+                "letter_only": 0.3302523213860385,
+                "content_only": 0.2972332966073485
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.25382409066511574,
+                "interval_95": [
+                  0.20950899127230393,
+                  0.30045527993784926
+                ]
+              },
+              "edge": {
+                "estimate": 0.20203618572270188,
+                "interval_95": [
+                  0.16892774417155978,
+                  0.2371415097844022
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.43313037671530213
+              },
+              "reversed": {
+                "observed": 0.37623595246395264,
+                "letter_only": 0.3524095176707246,
+                "content_only": 0.43313037671530213
+              },
+              "shuffle_1": {
+                "observed": 0.4031906031007979,
+                "letter_only": 0.35377315148127453,
+                "content_only": 0.43313037671530213
+              },
+              "shuffle_2": {
+                "observed": 0.40328491791961096,
+                "letter_only": 0.34754951995140404,
+                "content_only": 0.43313037671530213
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.279999080162098,
+                "interval_95": [
+                  0.23411746184350982,
+                  0.32818774589940525
+                ]
+              },
+              "edge": {
+                "estimate": 0.22214735656485218,
+                "interval_95": [
+                  0.18801884641016364,
+                  0.2579471930982697
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.16133621649939484
+              },
+              "reversed": {
+                "observed": 0.1260252775530817,
+                "letter_only": 0.29813243142395807,
+                "content_only": 0.16133621649939484
+              },
+              "shuffle_1": {
+                "observed": 0.15696664614864533,
+                "letter_only": 0.34363572673145865,
+                "content_only": 0.16133621649939484
+              },
+              "shuffle_2": {
+                "observed": 0.15436733475392433,
+                "letter_only": 0.312955122820673,
+                "content_only": 0.16133621649939484
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6963550119224343,
+                "interval_95": [
+                  0.6711512306670855,
+                  0.7216646027879606
+                ]
+              },
+              "edge": {
+                "estimate": 0.38392812820776884,
+                "interval_95": [
+                  0.36140590516956655,
+                  0.40675731502128415
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8194774980615444
+              },
+              "reversed": {
+                "observed": 0.8287127411777995,
+                "letter_only": 0.4025861847643116,
+                "content_only": 0.8194774980615444
+              },
+              "shuffle_1": {
+                "observed": 0.8372624970286031,
+                "letter_only": 0.5084303170728919,
+                "content_only": 0.8194774980615444
+              },
+              "shuffle_2": {
+                "observed": 0.833184201308556,
+                "letter_only": 0.48818971587189564,
+                "content_only": 0.8194774980615444
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5724645395789805,
+                "interval_95": [
+                  0.5215790591405687,
+                  0.6235129541279998
+                ]
+              },
+              "edge": {
+                "estimate": 0.3937731820475225,
+                "interval_95": [
+                  0.3638820814513891,
+                  0.4241202242563735
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8187593734987979
+              },
+              "reversed": {
+                "observed": 0.8403187061810294,
+                "letter_only": 0.4894708518058045,
+                "content_only": 0.8187593734987979
+              },
+              "shuffle_1": {
+                "observed": 0.837220406530311,
+                "letter_only": 0.5408016201263033,
+                "content_only": 0.8187593734987979
+              },
+              "shuffle_2": {
+                "observed": 0.8542575746717589,
+                "letter_only": 0.5119757104277315,
+                "content_only": 0.8187593734987979
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.23422448209966976,
+                "interval_95": [
+                  0.1900549091261576,
+                  0.2805375013448081
+                ]
+              },
+              "edge": {
+                "estimate": 0.15379697588351832,
+                "interval_95": [
+                  0.1241105141976001,
+                  0.18540980629177736
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4609934872950695
+              },
+              "reversed": {
+                "observed": 0.4639441353496917,
+                "letter_only": 0.4165097447560501,
+                "content_only": 0.4609934872950695
+              },
+              "shuffle_1": {
+                "observed": 0.513018193109007,
+                "letter_only": 0.4138126685743013,
+                "content_only": 0.4609934872950695
+              },
+              "shuffle_2": {
+                "observed": 0.4584407441425558,
+                "letter_only": 0.38583734688897303,
+                "content_only": 0.4609934872950695
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 1.000072186353566,
+                "interval_95": [
+                  0.999950001081636,
+                  1.0001990899701423
+                ]
+              },
+              "edge": {
+                "estimate": 0.4664231451514656,
+                "interval_95": [
+                  0.43926572900059374,
+                  0.49384634797431204
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.9994376280075284
+              },
+              "reversed": {
+                "observed": 0.9994910790886236,
+                "letter_only": 0.30873973772694957,
+                "content_only": 0.9994376280075284
+              },
+              "shuffle_1": {
+                "observed": 0.9994267394866929,
+                "letter_only": 0.5233678382687759,
+                "content_only": 0.9994376280075284
+              },
+              "shuffle_2": {
+                "observed": 0.9994825565283529,
+                "letter_only": 0.5155799058075212,
+                "content_only": 0.9994376280075284
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.22199187071962243,
+                "interval_95": [
+                  0.17680543744900465,
+                  0.26984415597284495
+                ]
+              },
+              "edge": {
+                "estimate": 0.14915074138742365,
+                "interval_95": [
+                  0.11750671045082087,
+                  0.18248312203871703
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 1600,
+      "seconds": 1107,
+      "free_calibration": {
+        "free_success": 0.48828125,
+        "successes": 250,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.9920224234583872
+      },
+      "forced_return": {
+        "3": {
+          "returned": 205,
+          "stop": 2,
+          "incorrect": 49,
+          "budget": 0
+        },
+        "6": {
+          "returned": 92,
+          "stop": 3,
+          "incorrect": 161,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4634535113291128,
+          "failed": 0.4506187475159027,
+          "back": 0.08492145033605156,
+          "stop": 0.000976077259264727,
+          "invalid": 3.021355966823597e-05,
+          "untried_given_legal": 0.4639091280779264,
+          "failed_given_legal": 0.45108347233058643
+        },
+        "1.7": {
+          "untried": 0.4326550462607084,
+          "failed": 0.4237770888436531,
+          "back": 0.13179514650677568,
+          "stop": 0.010423793991147871,
+          "invalid": 0.0013489243977149307,
+          "untried_given_legal": 0.4377746667105414,
+          "failed_given_legal": 0.4288615493040733
+        }
+      },
+      "lambda_return": 0.6079514962318788,
+      "return_accuracy": 0.8236268657403504,
+      "backward_after_dead": 0.8438831577593696,
+      "fork_untried": 0.4326550462607084,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": false,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 6,
+          "contributing": 122,
+          "active_groups_with_retained_success": 6,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 16,
+          "contributing": 431,
+          "active_groups_with_retained_success": 16,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6006131947487906,
+                "interval_95": [
+                  0.56878365847463,
+                  0.6331027922861205
+                ]
+              },
+              "edge": {
+                "estimate": 0.41576985383615955,
+                "interval_95": [
+                  0.3935301725586024,
+                  0.43790743652015013
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8438831577593696
+              },
+              "reversed": {
+                "observed": 0.8319643603786325,
+                "letter_only": 0.4909214464996147,
+                "content_only": 0.8438831577593696
+              },
+              "shuffle_1": {
+                "observed": 0.8215524743849193,
+                "letter_only": 0.5402422767466588,
+                "content_only": 0.8438831577593696
+              },
+              "shuffle_2": {
+                "observed": 0.8334814387945243,
+                "letter_only": 0.4854459640231887,
+                "content_only": 0.8438831577593696
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6006131947487906,
+                "interval_95": [
+                  0.56878365847463,
+                  0.6331027922861205
+                ]
+              },
+              "edge": {
+                "estimate": 0.41576985383615955,
+                "interval_95": [
+                  0.3935301725586024,
+                  0.43790743652015013
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8438831577593696
+              },
+              "reversed": {
+                "observed": 0.8319643603786325,
+                "letter_only": 0.4909214464996147,
+                "content_only": 0.8438831577593696
+              },
+              "shuffle_1": {
+                "observed": 0.8215524743849193,
+                "letter_only": 0.5402422767466588,
+                "content_only": 0.8438831577593696
+              },
+              "shuffle_2": {
+                "observed": 0.8334814387945243,
+                "letter_only": 0.4854459640231887,
+                "content_only": 0.8438831577593696
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.16183788729038723,
+                "interval_95": [
+                  0.12702671015973116,
+                  0.19777745903686533
+                ]
+              },
+              "edge": {
+                "estimate": 0.12605765178315773,
+                "interval_95": [
+                  0.10252523751872224,
+                  0.15027424112602392
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3045390621741253
+              },
+              "reversed": {
+                "observed": 0.2575027380067649,
+                "letter_only": 0.3172828466298922,
+                "content_only": 0.3045390621741253
+              },
+              "shuffle_1": {
+                "observed": 0.28349009952383686,
+                "letter_only": 0.3428476203141942,
+                "content_only": 0.3045390621741253
+              },
+              "shuffle_2": {
+                "observed": 0.28543823646403443,
+                "letter_only": 0.326067997087863,
+                "content_only": 0.3045390621741253
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.1339746385230928,
+                "interval_95": [
+                  0.09926468656912471,
+                  0.16988825006906605
+                ]
+              },
+              "edge": {
+                "estimate": 0.10685291139946779,
+                "interval_95": [
+                  0.08357061077601427,
+                  0.13066846972433885
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.40344811200389064
+              },
+              "reversed": {
+                "observed": 0.3631166402421076,
+                "letter_only": 0.34021607107657553,
+                "content_only": 0.40344811200389064
+              },
+              "shuffle_1": {
+                "observed": 0.38471283003320467,
+                "letter_only": 0.3381511963648979,
+                "content_only": 0.40344811200389064
+              },
+              "shuffle_2": {
+                "observed": 0.3830612554557218,
+                "letter_only": 0.339425939152684,
+                "content_only": 0.40344811200389064
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.18804211346987273,
+                "interval_95": [
+                  0.15194646769365794,
+                  0.22533799018935666
+                ]
+              },
+              "edge": {
+                "estimate": 0.14432934196447972,
+                "interval_95": [
+                  0.11931829739935712,
+                  0.17011140091380658
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.20563001234435993
+              },
+              "reversed": {
+                "observed": 0.15188883577142215,
+                "letter_only": 0.2943496221832088,
+                "content_only": 0.20563001234435993
+              },
+              "shuffle_1": {
+                "observed": 0.18226736901446908,
+                "letter_only": 0.3475440442634905,
+                "content_only": 0.20563001234435993
+              },
+              "shuffle_2": {
+                "observed": 0.18781521747234703,
+                "letter_only": 0.31271005502304194,
+                "content_only": 0.20563001234435993
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6757011349916154,
+                "interval_95": [
+                  0.6523329664747874,
+                  0.6994094863263371
+                ]
+              },
+              "edge": {
+                "estimate": 0.372789995290463,
+                "interval_95": [
+                  0.35096720935283165,
+                  0.39527364436181345
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8244882118627972
+              },
+              "reversed": {
+                "observed": 0.8291620124770315,
+                "letter_only": 0.39830128295789236,
+                "content_only": 0.8244882118627972
+              },
+              "shuffle_1": {
+                "observed": 0.8411990987579039,
+                "letter_only": 0.5090845230475791,
+                "content_only": 0.8244882118627972
+              },
+              "shuffle_2": {
+                "observed": 0.8319055760073184,
+                "letter_only": 0.48722601513677893,
+                "content_only": 0.8244882118627972
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6079514962318788,
+                "interval_95": [
+                  0.5669778647316045,
+                  0.6498107047062103
+                ]
+              },
+              "edge": {
+                "estimate": 0.4124418587029857,
+                "interval_95": [
+                  0.38114294303193846,
+                  0.4439802313861154
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8236268657403504
+              },
+              "reversed": {
+                "observed": 0.8347512502480385,
+                "letter_only": 0.4837581588410737,
+                "content_only": 0.8236268657403504
+              },
+              "shuffle_1": {
+                "observed": 0.837988889444405,
+                "letter_only": 0.5375952431945428,
+                "content_only": 0.8236268657403504
+              },
+              "shuffle_2": {
+                "observed": 0.8480401556000907,
+                "letter_only": 0.5111562916939418,
+                "content_only": 0.8236268657403504
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.23464662231668942,
+                "interval_95": [
+                  0.19130383001706436,
+                  0.2800224825558427
+                ]
+              },
+              "edge": {
+                "estimate": 0.1597895056433745,
+                "interval_95": [
+                  0.12985093843411483,
+                  0.19149083554695473
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.47560655153199727
+              },
+              "reversed": {
+                "observed": 0.47668643943413114,
+                "letter_only": 0.406677809709492,
+                "content_only": 0.47560655153199727
+              },
+              "shuffle_1": {
+                "observed": 0.5303894367515277,
+                "letter_only": 0.4233840589912345,
+                "content_only": 0.47560655153199727
+              },
+              "shuffle_2": {
+                "observed": 0.46386231565365177,
+                "letter_only": 0.38258319714666844,
+                "content_only": 0.47560655153199727
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 1.0000151765627765,
+                "interval_95": [
+                  0.9999865776320058,
+                  1.0000439121446094
+                ]
+              },
+              "edge": {
+                "estimate": 0.46630776368788707,
+                "interval_95": [
+                  0.43915510506634303,
+                  0.4937212692394106
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.9997903881506441
+              },
+              "reversed": {
+                "observed": 0.9998105612274748,
+                "letter_only": 0.30865614369891126,
+                "content_only": 0.9997903881506441
+              },
+              "shuffle_1": {
+                "observed": 0.9998141390745907,
+                "letter_only": 0.5234240349287879,
+                "content_only": 0.9997903881506441
+              },
+              "shuffle_2": {
+                "observed": 0.9997926265913794,
+                "letter_only": 0.5156171475746713,
+                "content_only": 0.9997903881506441
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.20639104318376608,
+                "interval_95": [
+                  0.16549949695970842,
+                  0.24853025335355905
+                ]
+              },
+              "edge": {
+                "estimate": 0.1366343233899599,
+                "interval_95": [
+                  0.11041902685307277,
+                  0.1643885681940868
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    },
+    {
+      "step": 1920,
+      "seconds": 1239,
+      "free_calibration": {
+        "free_success": 0.4765625,
+        "successes": 244,
+        "rollouts": 512,
+        "free_valid_action_rate": 0.9630023389325962
+      },
+      "forced_return": {
+        "3": {
+          "returned": 199,
+          "stop": 0,
+          "incorrect": 57,
+          "budget": 0
+        },
+        "6": {
+          "returned": 107,
+          "stop": 2,
+          "incorrect": 147,
+          "budget": 0
+        }
+      },
+      "fork": {
+        "1.0": {
+          "untried": 0.4266399226144169,
+          "failed": 0.40069928347882655,
+          "back": 0.1719875472054457,
+          "stop": 0.0006610123177356399,
+          "invalid": 1.2234383575156521e-05,
+          "untried_given_legal": 0.42692216352271845,
+          "failed_given_legal": 0.4009824163866846
+        },
+        "1.7": {
+          "untried": 0.41375534256473795,
+          "failed": 0.39915485703627546,
+          "back": 0.1775148457042166,
+          "stop": 0.008761484782123343,
+          "invalid": 0.000813469912646632,
+          "untried_given_legal": 0.4177465845848441,
+          "failed_given_legal": 0.40308763219007077
+        }
+      },
+      "lambda_return": 0.5251745041494794,
+      "return_accuracy": 0.8168660287105147,
+      "backward_after_dead": 0.8500594194728736,
+      "fork_untried": 0.41375534256473795,
+      "checks": {
+        "lambda_return": false,
+        "return_accuracy": false,
+        "backward_after_dead_in_range": false,
+        "valid_actions": true,
+        "free_success": true,
+        "return_room": true,
+        "masked_signal": true,
+        "fork_untried": true
+      },
+      "qualifies": false,
+      "scouts": {
+        "1.0": {
+          "active_groups": 7,
+          "contributing": 150,
+          "active_groups_with_retained_success": 7,
+          "signal": true
+        },
+        "1.7": {
+          "active_groups": 16,
+          "contributing": 430,
+          "active_groups_with_retained_success": 16,
+          "signal": true
+        }
+      },
+      "permutation": {
+        "audit": {
+          "all": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5333019540399834,
+                "interval_95": [
+                  0.4910001139891586,
+                  0.5744014012211711
+                ]
+              },
+              "edge": {
+                "estimate": 0.37691414223347136,
+                "interval_95": [
+                  0.3576690625750432,
+                  0.39574493459220583
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8500594194728736
+              },
+              "reversed": {
+                "observed": 0.8345876441359213,
+                "letter_only": 0.48585564405577975,
+                "content_only": 0.8500594194728736
+              },
+              "shuffle_1": {
+                "observed": 0.8076863946661826,
+                "letter_only": 0.5416576161126926,
+                "content_only": 0.8500594194728736
+              },
+              "shuffle_2": {
+                "observed": 0.8384321605459638,
+                "letter_only": 0.48063267768290396,
+                "content_only": 0.8500594194728736
+              }
+            }
+          },
+          "post_turn": {
+            "states": 3072,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5333019540399834,
+                "interval_95": [
+                  0.4910001139891586,
+                  0.5744014012211711
+                ]
+              },
+              "edge": {
+                "estimate": 0.37691414223347136,
+                "interval_95": [
+                  0.3576690625750432,
+                  0.39574493459220583
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8500594194728736
+              },
+              "reversed": {
+                "observed": 0.8345876441359213,
+                "letter_only": 0.48585564405577975,
+                "content_only": 0.8500594194728736
+              },
+              "shuffle_1": {
+                "observed": 0.8076863946661826,
+                "letter_only": 0.5416576161126926,
+                "content_only": 0.8500594194728736
+              },
+              "shuffle_2": {
+                "observed": 0.8384321605459638,
+                "letter_only": 0.48063267768290396,
+                "content_only": 0.8500594194728736
+              }
+            }
+          }
+        },
+        "nested": {
+          "all": {
+            "states": 1024,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.14131524346451232,
+                "interval_95": [
+                  0.10639972120817089,
+                  0.17471499006131896
+                ]
+              },
+              "edge": {
+                "estimate": 0.11821404087849395,
+                "interval_95": [
+                  0.09326792933671259,
+                  0.14129322432167418
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.3416881723142824
+              },
+              "reversed": {
+                "observed": 0.30341712614608046,
+                "letter_only": 0.32818572369944154,
+                "content_only": 0.3416881723142824
+              },
+              "shuffle_1": {
+                "observed": 0.3283777388634747,
+                "letter_only": 0.34366415032297265,
+                "content_only": 0.3416881723142824
+              },
+              "shuffle_2": {
+                "observed": 0.3226612747228896,
+                "letter_only": 0.3296611221284045,
+                "content_only": 0.3416881723142824
+              }
+            }
+          },
+          "inner_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.18064306872197433,
+                "interval_95": [
+                  0.14096050450625552,
+                  0.21889816662956255
+                ]
+              },
+              "edge": {
+                "estimate": 0.15492610614196667,
+                "interval_95": [
+                  0.126968325865704,
+                  0.18086247189838495
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.4098895462638404
+              },
+              "reversed": {
+                "observed": 0.3570890411450516,
+                "letter_only": 0.32824892672294764,
+                "content_only": 0.4098895462638404
+              },
+              "shuffle_1": {
+                "observed": 0.38404735030713166,
+                "letter_only": 0.32197038528162886,
+                "content_only": 0.4098895462638404
+              },
+              "shuffle_2": {
+                "observed": 0.37589714307551614,
+                "letter_only": 0.3368455677707511,
+                "content_only": 0.4098895462638404
+              }
+            }
+          },
+          "outer_available": {
+            "states": 512,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.10384262210736388,
+                "interval_95": [
+                  0.07034150951701285,
+                  0.13569530756421744
+                ]
+              },
+              "edge": {
+                "estimate": 0.0832229035360116,
+                "interval_95": [
+                  0.05867234959806678,
+                  0.10618153668330542
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.2734867983647244
+              },
+              "reversed": {
+                "observed": 0.2497452111471094,
+                "letter_only": 0.3281225206759354,
+                "content_only": 0.2734867983647244
+              },
+              "shuffle_1": {
+                "observed": 0.2727081274198177,
+                "letter_only": 0.3653579153643164,
+                "content_only": 0.2734867983647244
+              },
+              "shuffle_2": {
+                "observed": 0.269425406370263,
+                "letter_only": 0.3224766764860579,
+                "content_only": 0.2734867983647244
+              }
+            }
+          }
+        },
+        "post_goal": {
+          "all": {
+            "states": 768,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.6333238778151431,
+                "interval_95": [
+                  0.6054216138605498,
+                  0.6612763054802865
+                ]
+              },
+              "edge": {
+                "estimate": 0.3689984465778914,
+                "interval_95": [
+                  0.3476238184776365,
+                  0.39124857051971856
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8221523764503985
+              },
+              "reversed": {
+                "observed": 0.8316257078116742,
+                "letter_only": 0.3980645212463635,
+                "content_only": 0.8221523764503985
+              },
+              "shuffle_1": {
+                "observed": 0.8364176032157697,
+                "letter_only": 0.5085350054376179,
+                "content_only": 0.8221523764503985
+              },
+              "shuffle_2": {
+                "observed": 0.8347243965852063,
+                "letter_only": 0.48757989956749237,
+                "content_only": 0.8221523764503985
+              }
+            }
+          },
+          "backward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.5251745041494794,
+                "interval_95": [
+                  0.46960991640708916,
+                  0.5816293661072683
+                ]
+              },
+              "edge": {
+                "estimate": 0.3672484731176597,
+                "interval_95": [
+                  0.3394595989391888,
+                  0.39556008978428625
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.8168660287105147
+              },
+              "reversed": {
+                "observed": 0.8432981517426835,
+                "letter_only": 0.4917193926317763,
+                "content_only": 0.8168660287105147
+              },
+              "shuffle_1": {
+                "observed": 0.8358803777460393,
+                "letter_only": 0.5388836896637609,
+                "content_only": 0.8168660287105147
+              },
+              "shuffle_2": {
+                "observed": 0.8591208381350423,
+                "letter_only": 0.5116797950119025,
+                "content_only": 0.8168660287105147
+              }
+            }
+          },
+          "forward_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.23901829329615612,
+                "interval_95": [
+                  0.19523839461883163,
+                  0.28483856353790177
+                ]
+              },
+              "edge": {
+                "estimate": 0.1822234328384006,
+                "interval_95": [
+                  0.14775137101085634,
+                  0.2169780852362551
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.47715793417702673
+              },
+              "reversed": {
+                "observed": 0.4716948432897455,
+                "letter_only": 0.3896666147284433,
+                "content_only": 0.47715793417702673
+              },
+              "shuffle_1": {
+                "observed": 0.5105262153253779,
+                "letter_only": 0.41802196958186794,
+                "content_only": 0.47715793417702673
+              },
+              "shuffle_2": {
+                "observed": 0.4555435321598741,
+                "letter_only": 0.383287844417673,
+                "content_only": 0.47715793417702673
+              }
+            }
+          },
+          "forward_interior": {
+            "states": 256,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.9999636835528934,
+                "interval_95": [
+                  0.99991382590782,
+                  1.0000187700209944
+                ]
+              },
+              "edge": {
+                "estimate": 0.46624504070450123,
+                "interval_95": [
+                  0.4391150418649167,
+                  0.49365184925937694
+                ]
+              }
+            },
+            "correct_destination_given_legal": {
+              "original": {
+                "observed": 0.9999359453269683
+              },
+              "reversed": {
+                "observed": 0.9999186961416293,
+                "letter_only": 0.3086086031199109,
+                "content_only": 0.9999359453269683
+              },
+              "shuffle_1": {
+                "observed": 0.9999005226306961,
+                "letter_only": 0.5234428391393497,
+                "content_only": 0.9999359453269683
+              },
+              "shuffle_2": {
+                "observed": 0.9999183872480364,
+                "letter_only": 0.5156260316979919,
+                "content_only": 0.9999359453269683
+              }
+            }
+          },
+          "returned_fork": {
+            "states": 128,
+            "layouts": 128,
+            "lambda": {
+              "class": {
+                "estimate": 0.2283148352895821,
+                "interval_95": [
+                  0.18741981779687356,
+                  0.26930986558142367
+                ]
+              },
+              "edge": {
+                "estimate": 0.21070246320613534,
+                "interval_95": [
+                  0.18408282407916574,
+                  0.23841006008444685
+                ]
+              }
+            },
+            "correct_destination_given_legal": {}
+          }
+        }
+      }
+    }
+  ]
+}
