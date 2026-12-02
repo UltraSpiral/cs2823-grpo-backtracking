@@ -2,7 +2,7 @@
 \newcommand{\SFTReadingTable}{%
 \begin{table}[htbp]
 \centering\small
-\caption{Supervised retracing starts by target rule and seed. $\lambda$ is the menu-permutation weight on post-GOAL return states (1: follows the menu, 0: follows letter position); return is the probability of the return edges among legal letters on those states; after DEAD is the probability of continuing backward among legal letters at the audit post-turn states. ``First $\lambda\ge0.8$'' is the first of nine check steps reaching it. Runs marked $^\dagger$ repeat a seed of the first study.}
+\caption{Long supervised runs, by target rule and seed. $\lambda$ is the label-reading score on the practiced walk back after GOAL (1: follows the menu, 0: follows letter position). ``Return'' is the probability of the correct backward move on that walk, among available moves. ``After DEAD'' is the retreat-continuation probability: the probability that the move after turning back at DEAD continues the retreat. ``First $\lambda\ge0.8$'' is the first of nine check steps reaching it, and ``Free success'' the rate of winning a fresh game. Runs marked $^\dagger$ repeat a seed of the first study.}
 \begin{tabular}{llrrrrrr}
 \toprule
 Targets & Seed & \shortstack{$\lambda$\\at 320} & \shortstack{First\\$\lambda\ge0.8$} & \shortstack{$\lambda$\\at 1920} & \shortstack{Return\\at 1920} & \shortstack{After DEAD\\at 1920} & \shortstack{Free success\\at 1920} \\

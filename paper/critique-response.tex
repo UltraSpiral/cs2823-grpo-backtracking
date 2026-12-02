@@ -1,4 +1,5 @@
 \section{Scripted Retreats and Recovery in Free Search}
+\label{sec:free-search}
 
 \paragraph{Where the additional goals came from.}
 Table~\ref{tab:frozen-free} shows unforced search under the retracing start and the three frozen training arms. With the shared start scaled to the same number of trials, masking yielded 200 additional goals. Of those, 191 came from episodes that never visited DEAD. Goals after DEAD increased from $0.49\%$ to $0.71\%$ of all trials. A paired graph bootstrap, averaging draws and trained checkpoints within graph before resampling the 128 layouts, gave a 95\% interval of $[-0.32,+0.76]$ pp for the $+0.22$ pp change. The fraction of initiated retreats reaching the fork increased from $85/226$ to $475/1{,}168$. This comparison conditions on histories selected by each policy. The fraction depends on stopping as well as on direction, and these frozen runs did not save the per-state scores needed to separate the two. The raw-budget standard arm reached 37 goals after DEAD across the same number of trials.

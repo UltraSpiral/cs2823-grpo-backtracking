@@ -1,12 +1,12 @@
 \documentclass[10pt]{article}
 \usepackage[margin=0.9in]{geometry}
-\usepackage{amsmath,booktabs,graphicx,xcolor,hyperref}
+\usepackage{amsmath,booktabs,graphicx,xcolor,hyperref,tabularx}
 \newcommand{\pending}[1]{{\color{red!70!black}\itshape [Pending: #1]}}
 \hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
 \title{Can GRPO Improve Backtracking Without Updating on Backward Moves?\\[4pt]\large A controlled test in graph search}
-\author{Marc Walden and Shlok Dholakia}
+\author{Shlok Dholakia and Marc Walden}
 \date{}
 \input{paper/critique-tables.tex}
 \input{paper/letter-baseline-tables.tex}
@@ -21,81 +21,103 @@
 \input{paper/abstract.tex}
 
 \section{Introduction}
-Learning to recover from a mistake involves deciding to turn back, choosing where to resume, and continuing toward the goal. Wei and Kim show that reward-based training can teach efficient backtracking in a graph model whose updates include attempts that retreat \cite{wei2026}. Beresnev et al.\ supervise the return point directly and call for experiments that separate choosing that point from what the model does afterward \cite{beresnev2026}. A neural policy's parameters are shared across decisions, so learning on one history can affect its predictions on others \cite{ren2025}. It remains an empirical question whether that effect improves a particular recovery decision when the update never uses an attempt that executes it.
+A model that searches for an answer will sometimes go down a wrong path. To recover, it has to notice the dead end, turn back, retreat to the right place, and try something else. Reinforcement learning can teach this. Wei and Kim show that reward-based training teaches efficient backtracking in a graph-search model when its training data include attempts that retreat \cite{wei2026}.
 
-We test this by discarding every trajectory that contains an executed backward move before computing group reward statistics or updating the policy. The single-fork experiment separates the decision to turn back from the ability to continue a retreat. The two-fork experiment holds the current junction fixed and varies which branch has already failed. It tests whether the policy uses that earlier evidence to choose between turning into an untried branch and backing up farther. We also measure whether the policy reaches the goal when it chooses every move from the dead end. Measuring the choice and the full outcome separately is important when a model can solve a task in more than one way \cite{pang2026}. The exclusion applies to the GRPO updates. The starting policies use a pretrained model, and some also receive supervised practice on the action format.
+We ask a sharper question. Suppose training never uses an attempt that contains a backward move. Every such attempt is thrown away before the update. Can the model still get better at retreating? It might, because a neural network shares its parameters across all situations, so learning in one situation can change its behavior in others \cite{ren2025}. A model that only ever learns from attempts that go forward might still change what it does after a dead end. Beresnev et al.\ call for experiments that separate where a model resumes after a failure from what it does next \cite{beresnev2026}. We run such an experiment.
 
-The study has three parts. Part~I (Sections~\ref{sec:core}--\ref{sec:part1-limits}) tests masked GRPO from the original supervised starts. Masked updates raised recovery, but mostly by reducing STOP, and the starts chose among legal edges by letter position, so they could not show whether masking changes the direction of a retreat. Part~II (Section~\ref{sec:label-reading}) traces that habit to supervised training and selects starts that read the direction labels. Part~III (Sections~\ref{sec:transfer}--\ref{sec:scale}) runs the transfer test from those starts, with standard GRPO as a positive control and decision rules fixed before each run. Our findings are:
+We use GRPO \cite{shao2024}, a reinforcement-learning method that samples a group of attempts at the same problem and updates the model toward the attempts that scored above the group average. Our \emph{masked} GRPO first removes every attempt containing a backward move and then applies the same update to the rest. We compare it with \emph{standard} GRPO, which keeps every attempt. The task is a small graph-search game (Section~\ref{sec:methods}) in which we can measure each part of a recovery separately: turning back, continuing the retreat, choosing where to resume, and reaching the goal. Measuring the parts separately matters, because a model can improve its success rate in more than one way \cite{pang2026}.
+
+The paper has three parts.
 \begin{itemize}
-\item Masked updates change behavior on histories they never train on, but in the first attempt the change was in stopping: reduced STOP accounts for 98--101\% of the recovery gain on two-fork graphs.
-\item Supervised format training passes through a phase in which the policy chooses by letter position. A readiness check based on validity and success cannot detect it; a menu-permutation test can, and we use it to select starting policies.
-\item From label-reading starts, in all six comparisons whose positive control passed, standard GRPO raised the probability of continuing a retreat after a dead end by 14 to 66 points, and masked GRPO changed it by $-7.5$ to $+0.0$ points. Standard GRPO learned recovery only when some rollouts already succeeded after a retreat. \pending{1.5B replication.}
+\item \textbf{Part I, a first attempt (Sections~\ref{sec:core}--\ref{sec:part1-limits}).} Masked GRPO did raise the rate at which the model recovered from dead ends. But almost all of the gain came from the model stopping less often, not from better retreats. We also found that the starting model chose moves by their letter position in the menu rather than by reading which moves go backward. A model that does not read the menu cannot show whether masking teaches it to retreat.
+\item \textbf{Part II, the diagnosis (Section~\ref{sec:label-reading}).} We traced the letter habit to supervised training. Every training run passes through a stage in which the model chooses by letter position before it learns to read the menu, and the readiness check we used could not tell the two apart. A simple test that reorders the menu can. We used it to select starting models that read the menu.
+\item \textbf{Part III, the real test (Sections~\ref{sec:transfer}--\ref{sec:scale}).} From those starting models we ran standard and masked GRPO side by side, with decision rules fixed before each run. Standard GRPO serves as a check that the experiment can detect learning: it trains on retreats, so it should learn them. In all six comparisons where that check worked, standard GRPO raised the probability that the model keeps retreating after a dead end by 14 to 66 percentage points. Masked GRPO changed it by between $-7.5$ and $+0.0$ points. \pending{Whether this holds with a 1.5-billion-parameter model.}
 \end{itemize}
+Our answer is no: in this task, updates that never contain a backward move changed how often the model stopped, but they did not teach it what to do after it turned back.
 
-\section{Methods}
+\section{Task, Models, and Training}
+\label{sec:methods}
 
-\paragraph{Graph search.}
-We adapted the fork-and-diamond task of \cite{wei2026}. The agent starts one edge before a fork with two branches. Each branch contains $d$ successive node pairs joined by two parallel edges. One leaf is the goal, and the agent sees \texttt{GOAL} or \texttt{DEAD} only upon arriving at a leaf. We draw node labels, edge order, and the goal with seeded random generators. Before reaching a leaf, the observation does not encode the hidden goal. A state displays the incident edges, their directions and destinations, and the remaining attempt budget. The policy samples one letter from \texttt{A} through \texttt{G}. The first six letters index edges in the current menu, and \texttt{G} means STOP. A letter outside the available menu consumes an attempt without moving the agent. An episode ends at the goal, on STOP, or at the budget. The reward is
-\[
-r(\tau)=\mathbf{1}\{\text{reached goal}\}-0.01\,\bigl(\text{executed moves}\bigr).
-\]
-Training uses $d=3$ and a budget of 14 attempts. Evaluation uses depth 3 and a separate depth-6 stress test with a budget of 20. The prompt tells the model the fork's identity and to follow backward edges after DEAD. A rule that follows the direction labels and remembers the first branch can solve the task in 4 or 10 moves at depth 3 and 7 or 19 moves at depth 6, depending on the first branch. The wrong-first route leaves four spare attempts at depth 3 and one at depth 6. The depth-6 stress test changes both history length and slack. The harness generates only action letters.
-
-\paragraph{Starting policies.}
-Every core run starts from Qwen2.5-0.5B base \cite{qwen2025}, either directly with the graph prompt or after graph-format SFT. The shortest-path recipe runs 120 SFT updates on successful forward paths. The post-goal retracing recipe runs 320 updates. It includes forward targets, backward targets only after GOAL, and a STOP target at the end of each retrace. Wherever a move uses a pair of parallel edges, the target is the earlier of the two letters. One in eight training graphs also supplies a forward-only early STOP demonstration. The recipes use 256 graph layouts and a full-parameter SFT learning rate of $2\times10^{-5}$. These are three starting-policy recipes. Their SFT schedules and STOP targets differ. Within each recipe, standard and masked GRPO share exactly the same starting checkpoint, including across GRPO seeds. In the core grid there is one SFT checkpoint per supervised recipe.
-
-\paragraph{Group-relative updates.}
-The core grid crosses three initializations with standard and masked GRPO \cite{shao2024}, each at GRPO seeds 42--44. Each run samples 12 groups of 48 trajectories with one graph and hidden goal shared within a group. The standard arm uses the complete group. The masked arm first drops every trajectory containing an executed backward move, then computes the reward mean and population standard deviation on the retained group. We skip groups with fewer than two retained trajectories or identical retained rewards. For nondegenerate groups, $A_i=(r_i-\overline r)/\sigma_r$. We make one full-parameter AdamW update per contributing group at $3\times10^{-6}$, with ratio clipping at $0.8$ and $1.2$, gradient clipping at norm 1, and zero KL penalty. We average loss across retained trajectories and across action tokens within each trajectory. The objective scores sampled action tokens. With $N$ retained trajectories, trajectory length $T_i$, and the new-to-old action likelihood ratio $\rho_{it}$, the objective is
-\[
-\frac{1}{N}\sum_{i=1}^{N}\frac{1}{T_i}\sum_{t=1}^{T_i}
-\min\!\left(\rho_{it} A_i,\,\operatorname{clip}(\rho_{it},0.8,1.2)A_i\right).
-\]
-Training uses temperature 1.7 over the action alphabet, with the same temperature in the likelihood ratio. Evaluation uses temperature 1.0 over that alphabet.
-Each group is sampled from the current policy and used for a single optimizer step. The old and new parameters are identical when the gradient is evaluated. The likelihood ratio is one under identical forward-pass numerics. The implementation uses bfloat16 forwards and different rollout and training batch shapes. AdamW uses weight decay 0.01.
-
-\paragraph{Return measurements.}
-We use the same 128 held-out graphs per depth across runs. First, we score the probability mass assigned to the two correct edges at the dead leaf. These are the only legal move letters at that state. To measure the continuation separately, we force the same first backward action at that leaf and evaluate the remaining correct moves on identical prefixes. The proposal used the log probability of one canonical edge. We retain that score under both the full vocabulary and the action alphabet and report the summed probability of both correct letters. We sample 32 continuations per graph with matched draws and enumerate all uninterrupted correct suffixes. An invalid action, forward move or STOP ends the scripted retreat. The pilot motivated the switch to exact completion for the later frozen contrast.
-
-The exact return probability sums the products of the action probabilities over all valid suffixes. At each prefix $h$, write the probability of a non-STOP action $a$ as $(1-s(h))q(a\mid h)$, where $s$ is the STOP probability and $q$ is the policy conditional on continuing. Let $R(s,q)$ be the exact probability of returning to the fork. The primary decomposition uses a hybrid that keeps the starting policy's STOP probabilities and uses the trained policy's non-STOP distribution at every matching prefix. Its two contributions sum to the exact return gain:
-\[
-R(s_1,q_1)-R(s_0,q_0)=
-\bigl[R(s_0,q_1)-R(s_0,q_0)\bigr]+
-\bigl[R(s_1,q_1)-R(s_0,q_1)\bigr].
-\]
-The first term measures the effect of changing the conditional choices at baseline STOP probabilities. The second measures the remaining contribution of changing STOP under the trained conditional choices. This is an intervention on action probabilities at evaluation time.
-
-\paragraph{Uncertainty and controls.}
-We pair outcomes within graph and resample graphs 10,000 times for each trained checkpoint. These intervals condition on the trained seed and starting checkpoint. We report individual training seeds alongside their descriptive means. Depth 3 is the in-distribution behavioral comparison and depth 6 is the stress test. The larger held-out suite and STOP diagnostic followed the initial pilot. We also ran a lookup-table policy with independent logits per graph, observable state, and history flag for whether a backward move had occurred. It uses the same group masking and reward calculation, with one tabular policy-gradient step per contributing group. We evaluate it on training graphs to check whether the post-turn states can change when they occur in training. The table is keyed by the full observation, including the remaining attempts, so an update changes a state's logits only when that exact observation recurs.
-
-\part{First Attempt}
-\section{Single-Fork Returns from the Original Starts}
-\label{sec:core}
-Table~\ref{tab:core-endpoints} puts the original canonical trace score beside the first-turn, local two-edge, and exact-return outcomes. Figure~\ref{fig:effects} shows per-seed comparisons and their paired graph intervals at both depths. The accompanying per-seed table reports absolute starting and final levels.
-
-\CoreEndpointsTable
-
-\paragraph{The starting policy matters.}
-At depth 3, standard GRPO improved exact return probability on all three prompt-only seeds (mean $+10.18$ pp). Masked GRPO reduced it on all three (mean $-3.33$ pp). Holding STOP fixed left this prompt-only loss substantially intact (mean $-3.38$ pp). The shortest-path policy already rarely stopped after a forced turn: its exact STOP rates were $0.11\%$ at depth 3 and $0.15\%$ at depth 6. Changes in exact returns under masking were small and had mixed signs across seeds for this initialization.
-
-\paragraph{Local improvements can coexist with worse returns.}
-In the retracing arm, masked GRPO increased two-edge continuation probability at both depths for every seed. The mean changes were $+1.55$ pp at depth 3 and $+2.92$ pp at depth 6. The original full-vocabulary trace score fell by $0.28$ nats per action at depth 3 on average. The three exact-return changes were $+1.18$, $-4.92$, and $+1.55$ pp. For seed 43, the local two-edge score improved $1.69$ pp while the sampled return rate fell $5.81$ pp. We reconstructed the first and conditional final steps for each graph, weighting the two routes into the final step by their probabilities. The product of the across-graph means rose from $23.60\%$ to $25.19\%$. Average within-graph products fell from $22.72\%$ to $17.80\%$ as the covariance term went from $-0.88$ to $-7.39$ pp. The association between the two steps explains the reversal across aggregates. It comes from the letter layout. The parallel pair between the two return nodes is backward at the first and forward at the second, so its place in the edge list sets letters at both steps. Across the 128 layouts, the summed positions of the backward letters at the two steps have correlation $-0.35$. After the turn, the seed-43 masked policy put about 95\% of its legal probability on A. A model with only each policy's average letter preference and continuation probability, and no access to the menu content, reproduces the per-graph exact returns (correlation 0.996 for seed 43) and the covariance terms ($-0.87$ and $-7.36$ pp; Appendix~\ref{sec:letter-baseline}). The conditional final-step score itself depends on the policy's edge mixture. The two-edge score also includes continuing and choosing a legal letter. Among legal letters, every retracing policy in the seven-action audit chose backward edges within 0.9 pp of its letter-only prediction. At depth 6 the masked exact-return changes ranged from $+0.49$ to $+1.02$ pp.
-
-\paragraph{STOP explains most positive retracing effects.}
-The mean depth-6 retracing gain was $0.70$ pp at temperature 1.7. Keeping STOP fixed left $0.10$ pp; changing STOP under the trained conditional choices accounted for the remaining $0.60$ pp. The non-STOP component varied by seed from $-0.075$ to $+0.33$ pp. Changing STOP first, under the starting conditional choices, gives a similar mean STOP component of $0.58$ pp at depth 6. At depth 3, the STOP component was positive in all three retracing seeds, but it did not prevent the seed-43 decline. In a separate temperature-1.0 retracing grid, all six masked exact-return comparisons (three seeds and two depths) improved. Their fixed-STOP intervals all included zero. Together these results show that masked updates can improve persistence after a forced turn. For the temperature-1.7 policies, the conditional choices follow letter position: after the turn, every one chose backward edges within 0.9 pp of the rate its average letter preference predicts (Appendix~\ref{sec:letter-baseline}).
-
-\paragraph{Training exposure and the tabular control.}
-Every standard arm used 576 trajectories in updates. Across the nine masked arms, 1,726 of 5,184 sampled trajectories survived the backward-move filter, and 770 contributed after skipping degenerate groups. Of the 3,458 discarded trajectories, 365 first reversed at DEAD, 2,260 first reversed in a branch interior, and 833 first reversed from the fork toward the start. Only 21 of 757 discarded successes ever left DEAD. The mask changes exposure to several kinds of reversal, including detours and inefficient moves. The prompt-only arm supplied more retained trajectories than either SFT recipe. Its calibration success was 12 of 512 free rollouts. In the tabular control, masked updates changed first-turn probability. The independent post-turn logits and exact returns remained identical. Standard updates reached and changed some post-turn states on the training graphs. The changes were very small: on no training graph did a first-turn, continuation, or exact-return probability move by more than $1.5\times10^{-4}$ in any arm and seed. The control shows which states each rule can update, not that this setup could detect an effect of meaningful size.
+\paragraph{The game.}
+We adapted the graph-search task of Wei and Kim \cite{wei2026}. The model starts one step before a fork with two branches (Figure~\ref{fig:task}). Each branch is a chain of three steps, and between neighboring nodes there are two parallel edges, so there are always two equivalent ways to make each move. One branch ends at the goal and the other at a dead end. The model learns which is which only when it arrives at the end of a branch: the node then reads \texttt{GOAL} or \texttt{DEAD}. The best strategy is to pick a branch, and if it ends at \texttt{DEAD}, walk back to the fork and take the other branch. That takes 4 moves when the first branch is right and 10 when it is wrong.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{runs/paper-results/backtracking-effects.pdf}
-\caption{Per-seed changes on matched held-out graphs. The first column measures local action probability. The other columns measure complete return probability under the actual policy and under the fixed-STOP hybrid. Axes have different ranges.}
-\label{fig:effects}
+\begin{minipage}[c]{.36\linewidth}
+\centering\small
+\setlength{\unitlength}{1pt}
+\begin{picture}(170,92)
+\put(0,40){\makebox(26,12)[l]{Start}}
+\put(27,46){\line(1,0){17}}
+\put(46,40){\makebox(24,12)[l]{Fork}}
+\put(70,50){\line(2,1){30}}
+\put(70,42){\line(2,-1){30}}
+\put(102,62){\makebox(40,12)[l]{$\cdot{=}\cdot{=}\cdot$}}
+\put(102,18){\makebox(40,12)[l]{$\cdot{=}\cdot{=}\cdot$}}
+\put(140,62){\makebox(30,12)[l]{\texttt{GOAL}}}
+\put(140,18){\makebox(30,12)[l]{\texttt{DEAD}}}
+\put(100,86){\makebox(70,8)[l]{\scriptsize = two parallel edges}}
+\end{picture}
+\end{minipage}\hfill
+\begin{minipage}[c]{.6\linewidth}
+\small
+\fbox{\parbox{.95\linewidth}{\ttfamily\footnotesize
+Node 30, OPEN, 7 attempts left. A=edge 1 forward to 70, B=edge 2 forward to 78, C=edge 4 forward to 78, D=edge 9 forward to 70, E=edge 12 backward to 63, G=STOP.}}
+
+\vspace{4pt}
+The model answers with one letter. Here it stands at the fork after walking back from a dead end through node 70. A and D lead back into the failed branch, B and C lead into the untried branch, and E leads back toward the start.
+\end{minipage}
+\caption{The single-fork game. Left: the graph (the goal is on a random branch, and node names and edge order are random). Right: what the model sees at one step, and what each answer means.}
+\label{fig:task}
 \end{figure}
 
-\paragraph{What changes after a backward move.}
-Four prespecified individual masked optimizer steps increased exact return by 0.73 to 1.60 percentage points on a separate diagnostic suite. These diagnostics saved only aggregate scores, so they do not separate stopping from letter choice. In the frozen four-seed comparison, masked GRPO improved exact depth-3 return by 0.87 points from the retracing start. Its advantage over standard GRPO matched for update schedule and approximately for action tokens was 0.42 points. Holding STOP fixed reduced that gap to $-0.04$ points. In a separate seven-action audit of the saved retracing policies, masking increased the initial turn by 15.00 points and joint turn and return by 2.50 points, while completion after a matched first edge fell by 0.78 points. At the dead leaf only A and B are legal, and both are backward, so the turn score measures choosing a legal letter rather than a direction. Of the 45.0 points summed over the three seeds, 39.1 came from letters off the menu at the leaf and 5.9 from STOP. Seed 43 alone contributed 24.9 points by putting 99.96\% of its probability on A. In the frozen free-search runs, the masked change in goals reached after visiting DEAD was $+0.22$ points, with a 95\% graph interval of $[-0.32,+0.76]$. The appendix reports these comparisons and the separate reward intervention. Relative to original-reward masking, that intervention weakened the prompt-only start's preference for forward edges on two of the three training schedules.
+At each step the model sees its position, the moves available from it, and how many attempts it has left (Figure~\ref{fig:task}). Each move is labeled with a letter from A to F and says whether it goes \emph{forward} (away from the start) or \emph{backward} (toward the start) and which node it reaches. The letter G means STOP. The order of the moves in the menu is random, so the letter of a correct move changes from graph to graph. A model that reads the menu can always find the backward moves; a model that has only learned to answer ``A'' cannot. A letter that names no available move wastes an attempt. The game ends at the goal, on STOP, or when 14 attempts are used up. The score is 1 for reaching the goal, minus 0.01 for every move made. The prompt names the fork and tells the model to follow backward edges after \texttt{DEAD}. We also test a harder version in which each branch is six steps long and the model has 20 attempts.
 
+\paragraph{Starting models.}
+Every model in Parts I and II is Qwen2.5-0.5B \cite{qwen2025}, a 0.5-billion-parameter pretrained language model. Before reinforcement learning, a model needs to know the answer format, so most runs begin with a short round of supervised fine-tuning (SFT) on example moves. We call the model at the end of that round the \emph{starting model}. Part I uses three starting models:
+\begin{itemize}
+\item the \emph{prompt-only} model gets no supervised training;
+\item the \emph{shortest-path} model is trained for 120 steps on direct routes to the goal;
+\item the \emph{retracing} model is trained for 320 steps on routes that reach the goal, walk back to the fork, and then STOP.
+\end{itemize}
+The retraces are the retracing model's only examples of backward moves, and they all come after \texttt{GOAL}, never after \texttt{DEAD}. Wherever two parallel edges lead to the same node, the example uses the earlier of their two letters. One in eight training graphs also includes an example of stopping early, before the end of a branch. Supervised training uses 256 random graphs and a learning rate of $2\times10^{-5}$. Within each part, standard and masked GRPO always start from exactly the same starting model.
+
+\paragraph{Standard and masked GRPO.}
+Each training step samples a group of 48 attempts at the same graph and goal. Standard GRPO scores each attempt relative to the others: the \emph{advantage} of attempt $i$ is $A_i=(r_i-\overline r)/\sigma_r$, where $r_i$ is its score and $\overline r$ and $\sigma_r$ are the group's mean and standard deviation. It then makes one update that raises the probability of the moves in attempts with positive advantage and lowers it for the rest. Masked GRPO first removes every attempt that contains a backward move and computes the mean, the standard deviation, and the update from the remaining attempts only. A masked update therefore never contains a backward move or anything that happened after one. A group is skipped if fewer than two attempts remain or they all have the same score. The Part~I runs use 12 groups each and three random seeds (42, 43, and 44) per method.
+
+The remaining settings follow the usual GRPO recipe. Attempts are sampled at temperature 1.7. Each group gives one full-parameter AdamW step at learning rate $3\times10^{-6}$ with weight decay 0.01. The probability ratio is clipped to $[0.8,1.2]$, gradients are clipped to norm 1, and there is no KL penalty. The loss averages over the moves of each attempt and then over attempts:
+\[
+\frac{1}{N}\sum_{i=1}^{N}\frac{1}{T_i}\sum_{t=1}^{T_i}
+\min\!\left(\rho_{it} A_i,\,\operatorname{clip}(\rho_{it},0.8,1.2)A_i\right),
+\]
+where $N$ is the number of attempts used, $T_i$ the number of moves in attempt $i$, and $\rho_{it}$ the ratio of the new to the old probability of move $t$. Evaluation samples at temperature 1.0.
+
+\paragraph{What we measure.}
+Table~\ref{tab:terms} defines the measurements used throughout. The central question, in Parts I and III, is what the model does \emph{after} a dead end. We measure it on fixed test positions so that every model faces exactly the same situations. Most measurements are probabilities computed directly from the model's output rather than sampled, so they have no sampling noise. The 95\% intervals we report resample the test graphs 10,000 times and compare models on the same graphs. They describe uncertainty over graphs for the trained models we have, not over retraining. Appendix~\ref{sec:core-details} gives further measurement details.
+
+\begin{table}[ht]
+\centering\small
+\caption{Terms used throughout the paper.}
+\label{tab:terms}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Term & Meaning \\
+\midrule
+Turn back & The first backward move after arriving at \texttt{DEAD}. \\
+Continue the retreat & After turning back, keep choosing backward moves until reaching the fork. In Part III, the \emph{retreat-continuation probability} is the probability that the move right after the turn is backward, among the available moves, averaged over 128 test graphs. It is our main measure. \\
+Return probability & The probability of completing the whole walk from \texttt{DEAD} back to the fork, computed exactly from the model's move probabilities. \\
+Recover & Reach \texttt{GOAL} after visiting \texttt{DEAD}. \\
+STOP-fixed & A measure recomputed with the model's STOP probabilities replaced by those of its starting model. The difference from the actual value shows how much of a change came from stopping less. \\
+Reads the labels & Chooses moves by what the menu says (forward or backward, and to which node). The opposite is choosing by \emph{letter position}, such as always preferring A. \\
+$\lambda$ (label-reading score) & From the menu-reordering test of Section~\ref{sec:part1-limits}: 1 if the model's choices follow the menu content, 0 if they follow letter position. \\
+Positive control & Standard GRPO, run beside masked GRPO. It trains on retreats, so if it cannot improve the retreat-continuation probability, the experiment cannot detect learning at all. \\
+Points & Percentage points. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\part{First Attempt}
+\input{paper/core-results.tex}
 \input{paper/nested-search-methods.tex}
 \input{paper/nested-search-results.tex}
 \input{paper/part1-limits.tex}
@@ -107,21 +129,37 @@ Four prespecified individual masked optimizer steps increased exact return by 0.
 \input{paper/transfer-results.tex}
 \input{paper/scale-results.tex}
 
-
 \section{Conclusion}
-Masked GRPO changes behavior on histories that contain moves it never trains on, but in this task it did not change the behavior the hypothesis concerns. From the original supervised starts, masked updates raised recovery from common dead ends on two-fork graphs, and reduced stopping accounted for nearly all of the gain. Those starts chose among legal edges by letter position, a habit that supervised training passes through before it reads the menu and that a readiness check based on validity and success cannot see. From starts selected with a menu-permutation test, the transfer test gave a consistent answer wherever its positive control worked. Standard GRPO taught recovery and generalized it to two-fork graphs, while masked GRPO left the probability of continuing a retreat after DEAD unchanged or slightly lower in all six comparisons, across three starts, two supervised recipes, and two rewards. \pending{1.5B result.} In this setting, updates that exclude backward moves improved outcomes by changing decisions made before any retreat, chiefly stopping. They did not teach the retreat.
+We asked whether GRPO can improve backtracking when every attempt containing a backward move is removed from its updates. In this task, it did not. In our first attempt, masked GRPO raised the rate of recovery from dead ends, but almost all of the gain came from the model stopping less often. The starting model also chose moves by letter position rather than by reading the menu, so it could not show whether masking teaches retreats. We traced that habit to an early stage of supervised training that our readiness check could not see, and we selected new starting models with a test that reorders the menu. From those models, standard GRPO learned to retreat and recover, and masked GRPO did not, in every one of the six comparisons where standard GRPO worked. \pending{1.5B result.}
 
-Three lessons apply beyond this task. First, a recovery gain should be split into its components before it is attributed to better recovery; here a fixed-STOP substitution and a label-blind walker removed nearly all of it. Second, a starting policy should be checked for the behavior a test depends on, not only for competence; the permutation test found a letter habit that validity and success missed. Third, a positive control needs rollouts in which the target behavior sometimes succeeds. Standard GRPO learned recovery only from starts that sometimes took the untried branch after a retreat, and a reward that scores every failure alike helped only when that probability was above zero.
+Three lessons from this study apply more widely.
+\begin{enumerate}
+\item \textbf{Split a gain into its parts before explaining it.} A higher recovery rate looked like better backtracking. Recomputing it with the old STOP probabilities, and comparing it with a simulated walker that ignores the labels, showed that nearly all of it was the model stopping less.
+\item \textbf{Test a starting model for the behavior the experiment depends on.} The original starting model passed every competence check while choosing moves by letter position. Reordering the menu revealed this with a single test.
+\item \textbf{A positive control needs successful examples to learn from.} Standard GRPO learned to recover only from starting models that sometimes took the untried branch after a retreat. Scoring every failure the same helped only when that happened at least occasionally.
+\end{enumerate}
 
 \paragraph{Limitations.}
-The 0.5B results come from one model, one graph family, and training at depth 3, and the nested test uses one two-fork topology. The six passed transfer comparisons come from three starts, and only one start came from the resume recipe: that recipe's label-reading checkpoints continued a retreat after DEAD either almost always or almost never, and 1 of 42 fell inside the range the start rule required. The rollout classification that explained the varying positive control was planned after the first transfer grid, although the follow-ups were frozen before they ran. GPU nondeterminism moved the timing of the letter-position phase between reruns of a seed, so starts should be selected by a test of the trained behavior rather than by a step count. \pending{1.5B scope and any differences from 0.5B.}
+The 0.5B results come from one model, one family of graphs, and training on three-step branches, and the two-fork test uses one graph shape. The six comparisons in Part III come from three starting models, and only one of them came from the revised supervised recipe of Section~\ref{sec:followups}. That recipe produced models that, after a dead end, kept retreating either almost always or almost never; only 1 of its 42 label-reading models fell inside the range our selection rule required. We chose the analysis that explained why the positive control varied between starting models after seeing the first Part III experiment, although the follow-up experiments were fixed before they ran. Randomness in GPU computation changed when the letter-position stage ended between repeated runs of the same seed, so starting models should be chosen by testing their behavior, not after a fixed number of training steps. \pending{1.5B scope and any differences from 0.5B.}
 
 \paragraph{Reproducibility.}
-Every study has a manifest, frozen before its GPU runs, that records the SHA-256 of its code, configuration, and starting checkpoints; each run command refuses to start if any of them has changed. The repository includes the manifests, configurations, training trajectories, evaluation scores, and summaries for every run, and generated scripts rebuild every table and figure from them. The README lists the commands for each study. Checkpoint weights are archived on the cluster with their hashes.
+Before each experiment ran on GPUs, we saved a manifest recording the exact code, settings, and starting model, identified by their SHA-256 hashes. The run commands refuse to start if anything has changed. The repository contains these manifests and, for every run, the configuration, training attempts, evaluation scores, and summaries, along with scripts that rebuild every table and figure. The README lists the commands for each experiment. Model weights are stored on the cluster with their hashes.
 
 \clearpage
 \appendix
+\section*{Guide to the Appendices}
+The appendices hold the detailed analyses behind the main text. They use some shorthand from the analysis code: ``pp'' means percentage points, a ``start'' is a starting model, an ``arm'' is a training method, the ``audit'' is the fixed set of test positions after \texttt{DEAD}, and ``post-turn'' positions are those after the first backward move.
+\begin{itemize}
+\item Appendix~\ref{sec:letter-baseline}: the evidence that the Part~I models chose by letter position, including the label-blind walker and the menu-reordering test.
+\item Appendix~\ref{sec:core-details}: details of the single-fork experiments of Section~\ref{sec:core}.
+\item Appendix~\ref{sec:free-search}: where the extra goals in free search came from, and the full audit of turning back and continuing.
+\item Appendix~\ref{sec:follow-up}: further analyses of the first attempt, including a supervised-training ablation.
+\item Appendix~\ref{sec:frozen}: comparisons frozen in advance, matched for the amount of training.
+\item Appendix~\ref{sec:reward-direction}: an earlier test of scoring all failures the same, from the prompt-only model.
+\end{itemize}
+
 \input{paper/letter-baseline-results.tex}
+\input{paper/core-details.tex}
 \input{paper/critique-response.tex}
 \IfFileExists{paper/follow-up-results.tex}{\input{paper/follow-up-results.tex}}{}
 \IfFileExists{paper/review-experiment-results.tex}{\input{paper/review-experiments.tex}}{}

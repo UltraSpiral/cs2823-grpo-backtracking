@@ -2,11 +2,11 @@
 \newcommand{\TransferTable}{%
 \begin{table}[htbp]
 \centering\footnotesize
-\caption{Transfer test from the step-1600 checkpoint of each supervised seed. Changes from each start to group 192, in percentage points, averaged over three GRPO seeds with 95\% intervals that resample the 128 audit layouts. ``After DEAD'' is the probability of continuing backward among legal letters at the audit post-turn states, the primary endpoint; ``Return'' is the exact forced return from the dead leaf, and ``STOP fixed'' holds STOP at the start. $\lambda$ is the permutation weight on the audit states at group 192 across seeds; ``Nested'' is the change in the goal rate from the matched nested dead ends. ``Difference'' is masked minus standard.}
-\setlength{\tabcolsep}{4pt}
+\caption{Transfer test from the three starting models (step 1600 of supervised seeds 43, 44, and 46). Changes from group 0 to group 192, in percentage points, averaged over three GRPO seeds, with 95\% intervals over the 128 test graphs. ``After DEAD'' is the retreat-continuation probability, the main measure. ``Return'' is the probability of completing the walk from DEAD back to the fork, and ``STOP fixed'' recomputes it with the starting model's STOP probabilities. $\lambda$ is the label-reading score on positions after DEAD at group 192 across seeds. ``Two-fork'' is the change in the goal rate from the matched dead ends of Section~\ref{sec:nested}. ``Difference'' is masked minus standard.}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{llrlrrrrr}
 \toprule
-Start & Arm & \shortstack{After DEAD\\at start} & Change [95\%] & Per seed & Return & \shortstack{Return,\\STOP fixed} & $\lambda$ & Nested \\
+Start & Method & \shortstack{After DEAD\\at start} & Change [95\%] & Per seed & Return & \shortstack{Return,\\STOP fixed} & $\lambda$ & Two-fork \\
 \midrule
 SFT seed 43 & standard & 51.2 & -16.8 [-20.7, -13.0] & -28.2, +26.1, -48.2 & -4.1 & -4.0 & 0.73--0.94 & -0.1 \\
  & masked & 51.2 & -6.6 [-8.4, -4.9] & +0.4, -6.1, -14.0 & -7.8 & -7.8 & 0.32--0.42 & +1.1 \\

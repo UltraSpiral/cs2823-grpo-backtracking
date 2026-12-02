@@ -1,4 +1,5 @@
 \section{Fresh Reward Comparison and Fixed-Batch Test}
+\label{sec:reward-direction}
 
 The original reward experiment archived aggregate scores and trajectories. We ran a fresh comparison to retain the action probabilities needed for the direction analysis. The two prompt-only masked policies in each pair shared a starting checkpoint, 12 training layouts, and rollout draws at temperature 1.7. We used three new rollout seeds and 128 fresh depth-3 layouts, with both goal assignments and two scripted approaches per layout. The prespecified comparison was tied failures minus original-reward masking. The primary outcome was the probability of choosing a backward edge conditional on a legal post-turn move, averaging the same prefixes for both policies. The report also includes exact completion, the two-edge action mixture, and a graph-paired bootstrap within each rollout seed.
 

@@ -16,15 +16,17 @@ Can GRPO improve backtracking when every rollout containing a backward move is d
      The tied reward rescued the control on one start. Only 1 of 18 resume SFT seeds met the start rule.
    - **Result.** In all 6 comparisons whose control passed, masked GRPO changed the endpoint by −7.5 to +0.0 pp; standard GRPO raised it by 14 to 66 pp. All verdicts: no meaningful transfer (`paper/followup-tables.tex`).
 
-## Paper (tidied 2026-12-02)
-`paper/methods-results.pdf`, 28 pages, structured as:
-- **Part I, First Attempt (§3–5):** single-fork returns, two-fork nested search, and a new §5 "Why the First Attempt Could Not Test Direction".
-- **Part II, Diagnosis (§6):** the letter-position phase and the permutation gate.
-- **Part III, Transfer Test (§7–9):** §7 transfer test; §8 follow-ups (fork probe, tied reward, resume starts); §9 the 1.5B replication.
-- **Conclusion (§10)** with lessons, limitations, and reproducibility.
-- **Appendices:** letter-position baseline first.
+## Paper (rewritten for readability, 2026-12-02)
+`paper/methods-results.pdf`, 30 pages. Authors: Shlok Dholakia and Marc Walden.
+- **Front matter.** Plain-language abstract and introduction. §2 has a picture of the game, an example of exactly what the model sees, and a glossary table of every term the paper uses.
+- **Section shape.** Each results section opens with its question and closes with its answer. Command names are in the README only; table captions use the glossary terms.
+- **Part I, First Attempt (§3–5).** Single-fork results; two-fork test; "Why the First Attempt Could Not Test Retreat Direction". Side analyses moved to Appendix B.
+- **Part II, Diagnosis (§6).**
+- **Part III, Transfer Test (§7–9).** Transfer test; follow-ups; the 1.5B section with placeholders.
+- **Conclusion (§10).** Three lessons, limitations, and reproducibility.
+- **Appendices A–F**, with a guide at the start.
 
-1.5B results are marked in red as `[Pending: ...]` in the abstract, introduction, §9, and conclusion (macro `\pending` in `methods-results.tex`).
+1.5B results are marked in red as `[Pending: ...]` (macro `\pending`).
 
 ## In progress: 1.5B replication (`backtracking/scale.py`)
 The paper's main remaining limit is model size. The replication repeats the start study and the transfer grid with Qwen2.5-1.5B base (already in lab storage, revision `8faed761`, weights hash verified), changing nothing but the model.

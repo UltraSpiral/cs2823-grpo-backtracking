@@ -1,6 +1,6 @@
 # Masked GRPO and retreat behavior
 
-CS 2823r project by Marc Walden and Shlok Dholakia.
+CS 2823r project by Shlok Dholakia and Marc Walden.
 
 - [Paper](paper/methods-results.pdf) and [original proposal](docs/proposal.pdf)
 - [Project status and plan](STATUS.md)
