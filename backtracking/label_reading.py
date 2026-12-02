@@ -2,6 +2,7 @@
 
 python -m backtracking.label_reading sft        # runs/debiased-start + runs/transfer-starts
 python -m backtracking.label_reading transfer   # runs/transfer
+python -m backtracking.label_reading outcomes   # runs/transfer training rollouts (post hoc)
 """
 import argparse
 import json
@@ -110,10 +111,10 @@ def sft_table(runs, summary):
              r'\caption{Supervised retracing starts by target rule and seed. $\lambda$ is the menu-permutation weight on '
              r'post-GOAL return states (1: follows the menu, 0: follows letter position); return is the probability of the '
              r'return edges among legal letters on those states; after DEAD is the probability of continuing backward '
-             r'among legal letters at the audit\textquotesingle s post-turn states. ``First $\lambda\ge0.8$\textquotesingle\textquotesingle{} '
+             r"among legal letters at the audit post-turn states. ``First $\lambda\ge0.8$'' "
              r'is the first of nine check steps reaching it. Runs marked $^\dagger$ repeat a seed of the first study.}',
              r'\begin{tabular}{llrrrrrr}', r'\toprule',
-             r'Targets & Seed & $\lambda$ at 320 & First $\lambda\ge0.8$ & $\lambda$ at 1920 & Return at 1920 & After DEAD at 1920 & Free success \\',
+             r'Targets & Seed & \shortstack{$\lambda$\\at 320} & \shortstack{First\\$\lambda\ge0.8$} & \shortstack{$\lambda$\\at 1920} & \shortstack{Return\\at 1920} & \shortstack{After DEAD\\at 1920} & \shortstack{Free success\\at 1920} \\',
              r'\midrule']
     for (study, arm, seed), rows in sorted(runs.items(), key=lambda kv: (kv[0][1] != 'canonical', kv[0][0] != 'first', kv[0][2])):
         s = summary[f'{study}:{arm}:{seed}']
@@ -128,10 +129,184 @@ def sft_table(runs, summary):
     return '\n'.join(lines) + '\n'
 
 
+def transfer(manifest_path, root, tex, figure):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
+    manifest = json.loads(manifest_path.read_text())
+    summary = json.loads((root / 'summary.json').read_text())
+    groups = manifest['grpo']['eval_at']
+    seeds = sorted({t['seed'] for t in manifest['tasks']})
+    starts = [s for s in manifest['starts'] if s['label'] in summary['starts']]
+    fig, axes = plt.subplots(1, len(starts), figsize=(3.3 * len(starts), 3.1), sharey=True, squeeze=False)
+    colors = dict(standard='#1f5fa8', masked='#c2571a')
+    for ax, start in zip(axes[0], starts):
+        for arm in ('standard', 'masked'):
+            curves = []
+            for seed in seeds:
+                directory = root / f"{start['label']}-{arm}-{seed}"
+                curve = [json.loads((directory / f'group-{g}' / 'summary.json').read_text())['audit_means']
+                         ['post_turn_backward_given_legal'] for g in groups]
+                curves.append(curve)
+                ax.plot(groups, curve, color=colors[arm], alpha=.3, lw=.9)
+            ax.plot(groups, [fmean(c[i] for c in curves) for i in range(len(groups))], color=colors[arm], lw=2,
+                    marker='o', ms=3, label=f'{arm} GRPO')
+        name = start['label'].replace('canonical-seed', 'SFT seed ').replace('-step', ', step ')
+        ax.set_title(name, fontsize=9)
+        ax.set_xlabel('GRPO groups', fontsize=9)
+        ax.set_xticks(groups)
+        ax.spines[['top', 'right']].set_visible(False)
+        ax.tick_params(labelsize=8)
+    axes[0][0].set_ylabel('P(backward | legal) after the turn at DEAD', fontsize=9)
+    axes[0][0].legend(fontsize=8, frameon=False)
+    fig.tight_layout()
+    fig.savefig(figure)
+    rows = []
+    for start in starts:
+        entry = summary['starts'][start['label']]
+        name = f"SFT seed {start['sft_seed']}"
+        for i, arm in enumerate(('standard', 'masked')):
+            c = entry['contrasts'][f'{arm}:post_turn_backward_given_legal']
+            e = entry['contrasts'][f'{arm}:canonical_exact']
+            f = entry['contrasts'][f'{arm}:canonical_fixed_stop']
+            lam = entry['lambda_final'][arm]['audit']
+            nested = fmean(entry['nested'][arm]['matched_success'])
+            rows.append(f"{name if i == 0 else ''} & {arm} & {100 * c['before']:.1f} & {100 * c['change']:+.1f} "
+                        f"[{100 * c['interval_95'][0]:+.1f}, {100 * c['interval_95'][1]:+.1f}] & "
+                        f"{', '.join(f'{100 * x:+.1f}' for x in entry['per_seed'][arm])} & "
+                        f"{100 * e['change']:+.1f} & {100 * f['change']:+.1f} & {min(lam):.2f}--{max(lam):.2f} & "
+                        f"{100 * nested:+.1f} \\\\")
+        d = entry['contrasts']['masked_minus_standard:post_turn_backward_given_legal']
+        rows.append(f" & difference & & {100 * d['change']:+.1f} [{100 * d['interval_95'][0]:+.1f}, "
+                    f"{100 * d['interval_95'][1]:+.1f}] & & & & & \\\\")
+        rows.append(f"\\multicolumn{{9}}{{l}}{{\\footnotesize Verdict: {entry['verdict']}.}} \\\\ \\midrule")
+    rows[-1] = rows[-1].replace(r' \midrule', '')
+    final = groups[-1]
+    lines = ['% Generated by backtracking/label_reading.py transfer. Do not edit.',
+             r'\newcommand{\TransferTable}{%', r'\begin{table}[htbp]', r'\centering\footnotesize',
+             r'\caption{Transfer test from the step-1600 checkpoint of each supervised seed. Changes from each start to group ' + str(final) + r', in percentage points, '
+             r"averaged over three GRPO seeds with 95\% intervals that resample the 128 audit layouts. ``After DEAD'' "
+             r'is the probability of continuing backward among legal letters at the audit post-turn states, '
+             r"the primary endpoint; ``Return'' is the exact forced return from the dead leaf, and ``STOP fixed'' "
+             r'holds STOP at the start. $\lambda$ is the permutation weight on the audit states at group '
+             + str(final) + r" across seeds; ``Nested'' is the change in the goal rate from the matched nested dead ends. ``Difference'' is masked minus standard.}",
+             r'\setlength{\tabcolsep}{4pt}', r'\begin{tabular}{llrlrrrrr}', r'\toprule',
+             r'Start & Arm & \shortstack{After DEAD\\at start} & Change [95\%] & Per seed & Return & '
+             r'\shortstack{Return,\\STOP fixed} & $\lambda$ & Nested \\', r'\midrule', *rows,
+             r'\bottomrule', r'\end{tabular}', r'\label{tab:transfer}', r'\end{table}}']
+    tex.write_text('\n'.join(lines) + '\n')
+    print(tex, figure)
+
+
+OUTCOMES = ('first', 'recovered', 'stop_dead', 'stop_fork', 'reenter', 'other')
+
+
+def outcome(episode):
+    """What a GRPO training rollout did: first-branch success, recovery, or how a failure after DEAD ended."""
+    if episode['success'] and not episode['backward']:
+        return 'first'
+    if episode['success']:
+        return 'recovered'
+    dead, = set(episode['leaves']) - {episode['goal']}
+    moves = [a for a in episode['actions'] if a['direction'] in ('forward', 'backward', 'stop')]
+    arrivals = [i for i, a in enumerate(moves) if a['direction'] == 'forward' and a['target'] == dead]
+    if not arrivals:
+        return 'other'
+    after = moves[arrivals[0] + 1:]
+    if not after or after[0]['direction'] == 'stop':
+        return 'stop_dead'
+    if after[0]['direction'] != 'backward':
+        return 'other'
+    for i, a in enumerate(after[1:], 1):
+        if a['direction'] == 'forward':
+            return 'reenter'
+        if a['target'] == episode['fork']:
+            rest = after[i + 1:]
+            return 'stop_fork' if not rest or rest[0]['direction'] == 'stop' else 'other'
+    return 'other'
+
+
+def outcomes(manifest_path, root, tex, output):
+    import gzip
+    from collections import Counter
+
+    manifest = json.loads(manifest_path.read_text())
+    groups = manifest['grpo']['eval_at']
+    seeds = sorted({t['seed'] for t in manifest['tasks']})
+    windows = [(1, groups[1]), (groups[-2] + 1, groups[-1])]
+    data, rows = {}, []
+    for start in manifest['starts']:
+        name = f"SFT seed {start['sft_seed']}"
+        for i, arm in enumerate(('standard', 'masked')):
+            per_seed = []
+            for seed in seeds:
+                directory = root / f"{start['label']}-{arm}-{seed}"
+                counts = [Counter() for _ in windows]
+                with gzip.open(directory / 'trajectories.jsonl.gz', 'rt') as handle:
+                    for line in handle:
+                        group = json.loads(line)
+                        for w, (lo, hi) in enumerate(windows):
+                            if lo <= group['group'] <= hi:
+                                counts[w].update(outcome(e) for e in group['episodes'])
+                audit = [json.loads((directory / f'group-{g}' / 'summary.json').read_text())['audit_means']
+                         for g in (groups[0], groups[-1])]
+                free = [json.loads((directory / f'group-{g}' / 'summary.json').read_text())['free_calibration']
+                        ['free_success'] for g in (groups[0], groups[-1])]
+                per_seed.append(dict(
+                    seed=seed, rollouts=[{k: c[k] / sum(c.values()) for k in OUTCOMES} for c in counts],
+                    turn=[a['turn'] for a in audit], after_dead=[a['post_turn_backward_given_legal'] for a in audit],
+                    free_success=free))
+            data[f"{start['label']}:{arm}"] = per_seed
+            def seeds_text(values):
+                return ', '.join(f'{100 * v:.0f}' for v in values)
+
+            late = [seeds_text(s['rollouts'][1][k] for s in per_seed)
+                    for k in ('recovered', 'stop_dead', 'stop_fork', 'reenter')]
+            early = 100 * fmean(s['rollouts'][0]['recovered'] for s in per_seed)
+            rows.append(f"{name if i == 0 else ''} & {arm} & {early:.1f} & {' & '.join(late)} & "
+                        f"{seeds_text(s['turn'][1] for s in per_seed)} & "
+                        f"{seeds_text(s['free_success'][1] for s in per_seed)} \\\\")
+        rows[-1] += r' \midrule'
+    rows[-1] = rows[-1].replace(r' \midrule', '')
+    output.write_text(json.dumps(dict(windows=windows, outcomes=OUTCOMES, runs=data), indent=1) + '\n')
+    lo, hi = windows[1]
+    lines = ['% Generated by backtracking/label_reading.py outcomes. Do not edit.',
+             r'\newcommand{\TransferOutcomeTable}{%', r'\begin{table}[htbp]', r'\centering\footnotesize',
+             r"\caption{What the GRPO training rollouts did from each step-1600 start (post hoc). ``Recovered, early'' is the share of all "
+             r'sampled rollouts in groups ' + f'{windows[0][0]}--{windows[0][1]}' + r' that reached DEAD, '
+             r'turned back, and then reached GOAL, averaged over seeds. The next four columns give, for each GRPO seed, '
+             r'the share of rollouts in groups ' + f'{lo}--{hi}' + r' that recovered, stopped at DEAD, retraced to '
+             r'the fork and stopped there, or moved forward again after turning at DEAD before reaching the fork. '
+             r"``Turn'' is the audit probability of the first backward move at DEAD, and ``Free'' is the free-run "
+             r'success rate, both at group ' + str(groups[-1]) + r' for each seed. All values are percentages.}',
+             r'\setlength{\tabcolsep}{4pt}', r'\begin{tabular}{llrllllll}', r'\toprule',
+             r'Start & Arm & \shortstack{Recovered,\\early} & \shortstack{Recovered,\\late} & '
+             r'\shortstack{STOP at\\DEAD} & \shortstack{STOP at\\fork} & Re-enter & Turn & Free \\',
+             r'\midrule', *rows, r'\bottomrule', r'\end{tabular}', r'\label{tab:transfer-outcomes}',
+             r'\end{table}}']
+    tex.write_text('\n'.join(lines) + '\n')
+    print(tex, output)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('sft').add_argument('--tex', type=Path, default=Path('paper/label-reading-tables.tex'))
+    transferred = commands.add_parser('transfer')
+    transferred.add_argument('--manifest', type=Path, default=Path('runs/transfer/manifest.json'))
+    transferred.add_argument('--root', type=Path, default=TRANSFER)
+    transferred.add_argument('--tex', type=Path, default=Path('paper/transfer-tables.tex'))
+    transferred.add_argument('--figure', type=Path, default=FIGURES / 'transfer-curves.pdf')
+    outcome_parser = commands.add_parser('outcomes')
+    outcome_parser.add_argument('--manifest', type=Path, default=Path('runs/transfer/manifest.json'))
+    outcome_parser.add_argument('--root', type=Path, default=TRANSFER)
+    outcome_parser.add_argument('--tex', type=Path, default=Path('paper/transfer-outcome-tables.tex'))
+    outcome_parser.add_argument('--output', type=Path, default=FIGURES / 'transfer-outcomes.json')
     args = parser.parse_args()
     if args.command == 'sft':
         sft(args.tex)
+    elif args.command == 'outcomes':
+        outcomes(args.manifest, args.root, args.tex, args.output)
+    else:
+        transfer(args.manifest, args.root, args.tex, args.figure)
