@@ -1,0 +1,149 @@
+{
+  "smoke": false,
+  "tasks": [
+    {
+      "label": "lr1e-05-seed60",
+      "arm": "canonical",
+      "seed": 60,
+      "learning_rate": 1e-05
+    },
+    {
+      "label": "lr1e-05-seed61",
+      "arm": "canonical",
+      "seed": 61,
+      "learning_rate": 1e-05
+    },
+    {
+      "label": "lr1e-05-seed62",
+      "arm": "canonical",
+      "seed": 62,
+      "learning_rate": 1e-05
+    },
+    {
+      "label": "lr1e-05-seed63",
+      "arm": "canonical",
+      "seed": 63,
+      "learning_rate": 1e-05
+    },
+    {
+      "label": "lr5e-06-seed60",
+      "arm": "canonical",
+      "seed": 60,
+      "learning_rate": 5e-06
+    },
+    {
+      "label": "lr5e-06-seed61",
+      "arm": "canonical",
+      "seed": 61,
+      "learning_rate": 5e-06
+    },
+    {
+      "label": "lr5e-06-seed62",
+      "arm": "canonical",
+      "seed": 62,
+      "learning_rate": 5e-06
+    },
+    {
+      "label": "lr5e-06-seed63",
+      "arm": "canonical",
+      "seed": 63,
+      "learning_rate": 5e-06
+    }
+  ],
+  "sft": {
+    "base": "lab-storage/models/Qwen2.5-1.5B",
+    "base_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+    "base_model_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "steps": 1920,
+    "check_at": [
+      40,
+      80,
+      160,
+      320,
+      640,
+      960,
+      1280,
+      1600,
+      1920
+    ],
+    "sft_graphs": 256,
+    "forward_weight": 2,
+    "early_stop_every": 8,
+    "batch_size": 4,
+    "learning_rate": "per task: 1e-05, 5e-06 (0.5B and runs/scale: 2e-5)",
+    "target_rule": "earliest letter reaching the target, as prep-final"
+  },
+  "readiness": {
+    "scout_groups": 16,
+    "rollouts": 48,
+    "scout_temperatures": [
+      1.0,
+      1.7
+    ]
+  },
+  "rule": {
+    "lambda_return_min": 0.8,
+    "return_accuracy_min": 0.9,
+    "backward_after_dead": [
+      0.1,
+      0.8
+    ],
+    "valid_min": 0.85,
+    "free_success_min": 0.25,
+    "scout_temperature": 1.7,
+    "competence": "valid actions, free success, and forced-return room as in pilot.sft_run"
+  },
+  "selection": {
+    "per_seed": "qualifying checkpoint with backward-after-DEAD closest to 0.45; ties to the earlier step",
+    "starts": "first 3 qualifying SFT seeds in seed order",
+    "target": 0.45,
+    "max_starts": 3
+  },
+  "permutation_manifest": "runs/permutation-test/manifest.json",
+  "permutation_manifest_sha256": "66e904278d57d13e07a85e9aeaccbbdc94374d27ae856a795738ccbfc461ef7e",
+  "archive": "lab-storage/rl-checkpoints/cs2823_final/runs/scale/lr-pilot",
+  "source_sha256": {
+    "backtracking/env.py": "13a14f195c18d30a8921a90a42be63cfb5a3e3c9577f312bebd823733cc85657",
+    "backtracking/policy.py": "1df316eba4a8240e68d597a6b5a7c5d1f060e10c6121da815b45ad988c6cc62c",
+    "backtracking/pilot.py": "79cf80fab576bde11f0f6b474a0bf4df26a9506cab1ed579ca5219b252bb0bcd",
+    "backtracking/followups.py": "b96bfa634d20ecdd5464482cbed1a1dcfa10748634c625a7c72b473aae9377de",
+    "backtracking/returns.py": "8e20ac838ae973da6e34cc8b9673d52114c3848c069f6697ad6ab290f560eab7",
+    "backtracking/nested.py": "b07e7e5e3de693b0f55f7a228ca4ebcf7bf7bbaf2335c0aa43aac266e7a846b3",
+    "backtracking/nested_search.py": "9d78c8019ba827466f35272686d2d013d25e5fffcfec04e9a6dddc2951bb38dd",
+    "backtracking/audit.py": "7d526811821fb5c547eec9cc6e6aa141d18aa06d2389fbc130fa0672e114c78a",
+    "backtracking/permutation.py": "7a53e485eb2a00fe50713997b784d58485c12f889c447c271fbf38effd5b41ec",
+    "backtracking/common.py": "da9d83e7f97177ebf138c8aa74a8099d40874f1ae46562d5b87c1eb8ebbd7f23",
+    "backtracking/debiased.py": "3d9793915b42ca37e488788f8416812462d31ec47ddd4162c1a02704d85014e9",
+    "backtracking/transfer.py": "01fd79ecc42805bfc63c5f8acb11a21a7d05cc872166c2e7e2cec818a887ed80",
+    "jobs/gpu.sh": "d055fd75831703efc2aff587d81147e5508a10eac6b4abc3f1774cf5016c469d",
+    "backtracking/starts.py": "8a742e5fbc79af38abe73e04c03b40191765a22db5be5fca7dbf6c9070751916",
+    "backtracking/resume.py": "858faf59b589e236536c8430596f235cc224f0ab1d2bc800d9e55cb53ccbdf8e",
+    "backtracking/scale.py": "cf7e26969d9c7f8e288ec787d11348099ecd3c668fd0dd2a1d6af039171083d5",
+    "backtracking/onefile.py": "d37bbfc886bf55168dd972a468d99aba496399610736acaa5e68dd24ee131baa",
+    "backtracking/lr_pilot.py": "f4729f6c4c5ec3b967040ed399b985603cf71b7eede8e8dc3c5edc30cf78e925"
+  },
+  "scale": {
+    "template": "runs/transfer-starts/manifest.json",
+    "replaced": [
+      "tasks",
+      "sft.base",
+      "sft.base_revision",
+      "sft.base_model_sha256",
+      "archive",
+      "source_sha256",
+      "scale"
+    ],
+    "seeds": "42-53, all frozen before any run; starts are the first 3 qualifying in seed order",
+    "runner": "python -m backtracking.starts run",
+    "selection": "python -m backtracking.starts select"
+  },
+  "pilot": {
+    "template": "runs/scale/starts-full.json",
+    "template_sha256": "bcd3a425ab47426817a0e9781da5007c72e4eaa2dde4f7fe0e298dbea61c8a16",
+    "rule": {
+      "stable": "some check with lambda >= 0.8 and return accuracy >= 0.9, and no later check with lambda < 0.5",
+      "choose": "the rate with the most stable seeds; ties to the larger rate; none stable -> keep 2e-5 results alone"
+    },
+    "runner": "python -m backtracking.lr_pilot run (starts.run with policy.FORMAT_LR set per task, via onefile)"
+  }
+}
