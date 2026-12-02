@@ -35,6 +35,21 @@ The paper's main remaining limit is model size. The replication repeats the star
 - **Grid.** Each start × {original, tied} reward × {standard, masked} × 3 GRPO seeds = 36 runs, with the same evaluation, fork probe, and decision rules.
 - **GPUs.** H100/H200 only (80 GB). fp32 AdamW at 1.5B needs ~25 GB before activations, and the partition's A100s have 40 GB.
 
+### Update (2026-12-02, evening): fortifying the 1.5B replication
+The 12-seed start study at the 0.5B learning rate (2e-5) finished with two problems.
+1. **Save bug.** Seeds 48 and 53, the only seeds with a checkpoint meeting the start rule (at step 1600), crashed while saving it.
+   - At 1.5B, fp32 weights (6.2 GB) exceed transformers' 5 GB default shard size, so they were split into two files, but the code expects one `model.safetensors`.
+   - Fix: `backtracking/onefile.py` raises the limit (file layout only) and runs the frozen modules unchanged.
+   - Both seeds are rerun from scratch under the same manifest. The grid also runs through `onefile`.
+2. **Instability.** 4 of 12 seeds learned to read the labels (λ ≥ 0.8) and then lost it (λ < 0.3); 0 of 6 did at 0.5B.
+   - Separately, 25 of 26 label-reading 1.5B checkpoints continue the retreat after DEAD more than 80% of the time (0.5B: 17 of 24). The 1.5B models seem to follow the prompt's instruction, which leaves little room on the main measure.
+
+**Plan: robustness, no extensions.** Measures, start rule, and decision rules stay identical at both sizes.
+- **Original run completed as pre-registered.** Reruns of seeds 48 and 53 (job `65640696`), then selection and the 2e-5 grid, chained automatically.
+- **Learning-rate pilot** (`runs/scale/lr-pilot.json`, job `65640700`): 1e-5 and 5e-6 × seeds 60–63. Choice rule fixed before running, supervised results only: the rate with the most seeds that reach λ ≥ 0.8 and never drop below 0.5 afterward; ties to the larger rate.
+  - If a rate is chosen, a 12-seed 1.5B study at that rate follows, with everything else unchanged and the change stated.
+- **Same secondary measure at both sizes.** The fork probe is run on the 18 final checkpoints of the first 0.5B grid (job `65640715`), so every 0.5B and 1.5B grid reports the fork choice.
+
 ### Progress
 - [x] **Model.** Weights hash matches the download record (revision `8faed761`); tokenizer identical to 0.5B.
 - [x] **CPU checks.** `runs/scale/starts-full.json` differs from the 0.5B manifest only in the allowed keys, and all 12 seeds' 3,200 SFT examples equal the original recipe (`runs/scale/checks/check-starts-full.txt`).
