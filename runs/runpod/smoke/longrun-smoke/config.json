@@ -1,0 +1,28 @@
+{
+  "command": "train",
+  "arm": "masked",
+  "checkpoint": "lab-storage/models/Qwen2.5-0.5B",
+  "output": "/workspace/smoke",
+  "seed": 42,
+  "groups": 2,
+  "rollouts": 48,
+  "batch_size": 16,
+  "temperature": 1.7,
+  "learning_rate": 3e-06,
+  "eval_every": 2,
+  "permutation": null,
+  "save_checkpoint": false,
+  "kl": 0,
+  "move_cost": 0.01,
+  "clip": [
+    0.8,
+    1.2
+  ],
+  "grad_clip": 1.0,
+  "weight_decay": 0.01,
+  "eval_start": 7000000,
+  "eval_graphs": 128,
+  "eval_replicates": 4,
+  "torch_version": "2.8.0+cu128",
+  "gpu": "NVIDIA A40"
+}

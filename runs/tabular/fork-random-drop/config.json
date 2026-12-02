@@ -1,0 +1,37 @@
+{
+  "task": "fork",
+  "depths": [
+    1,
+    2
+  ],
+  "eval_depths": null,
+  "arm": "random-drop",
+  "groups": 2000,
+  "rollouts": 48,
+  "temperature": 1.7,
+  "learning_rate": 1.0,
+  "eval_every": 100,
+  "eval_graphs": 128,
+  "eval_replicates": 4,
+  "p_forward": 0.99,
+  "p_backward_at_dead": 0.05,
+  "p_keep_backward": 0.8,
+  "p_stop_after_return": 0.8,
+  "key_depth": "yes",
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "eval_start": 7000000,
+  "eval_draw_seed": 75000,
+  "classes": [
+    "forward_untried",
+    "forward_partial",
+    "forward_exhausted",
+    "backward",
+    "stop"
+  ],
+  "move_cost": 0.01,
+  "optimizer": "plain SGD, no clipping"
+}

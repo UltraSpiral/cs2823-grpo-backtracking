@@ -1,0 +1,422 @@
+% Final report. Standalone: compiles from the repository root or from paper/.
+%   tectonic paper/final-report.tex
+% All 33 runs are finished. Results numbers are wrapped in \num{...} and carry a "% SRC:" comment
+% naming the row of paper/figures/summary_numbers.md (python -m backtracking.summary_table) or the
+% raw file they come from. Numbers in the introduction, methods, first-attempt and lookup-table
+% text are listed with their source files in the comment block at the end of this file.
+\documentclass[10pt]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,hyperref}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{8pt plus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{4pt}
+\makeatletter\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.4ex plus .3ex minus .2ex}{-1em}{\normalfont\normalsize\bfseries}}\makeatother
+
+% \fig{width}{name}: include paper/figures/name.pdf if it exists (from the root or from paper/),
+% otherwise print a framed placeholder so the file still compiles.
+\newcommand{\fig}[2]{%
+  \IfFileExists{paper/figures/#2.pdf}{\includegraphics[width=#1]{paper/figures/#2.pdf}}{%
+  \IfFileExists{figures/#2.pdf}{\includegraphics[width=#1]{figures/#2.pdf}}{%
+  \fbox{\parbox[c][1.2in][c]{0.8\linewidth}{\centering\texttt{\detokenize{#2}.pdf} missing: run backtracking.figures}}}}}
+% \figtop{width}{name}{bp}: the same, with the bottom <bp> big points of the figure cut off.
+\newcommand{\figtop}[3]{%
+  \IfFileExists{paper/figures/#2.pdf}{\includegraphics[width=#1,trim=0 #3 0 0,clip]{paper/figures/#2.pdf}}{%
+  \IfFileExists{figures/#2.pdf}{\includegraphics[width=#1,trim=0 #3 0 0,clip]{figures/#2.pdf}}{%
+  \fbox{\parbox[c][1.2in][c]{0.8\linewidth}{\centering\texttt{\detokenize{#2}.pdf} missing: run backtracking.figures}}}}}
+\newcommand{\num}[1]{#1}
+
+\title{What GRPO Learns About a Strategy It Is Never Rewarded For\\[4pt]\large Backtracking in hidden-graph search with Qwen2.5-0.5B}
+\author{Marc Walden and Shlok Dholakia}
+\date{}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract}
+Reward-based training makes language models more accurate, but most evidence says it sharpens what a model already does. We ask whether GRPO builds a search strategy in Qwen2.5-0.5B, and which parts of it still improve when every attempt that backtracks is removed from the update. Our first attempt could not answer this: its gain came from stopping less, and its models chose letters by position. We rebuilt the starting models so that they read the menu, trained for 300 groups, and added a binary tree task that measures turning back, climbing and resuming separately. On a single-fork graph, standard GRPO raised success from 0.47 to \num{0.95} and from 0.77 to \num{0.96} on two starts (three seeds each), with success after a dead end rising from 0.01 to \num{0.90} and from 0.52 to \num{0.92}, and did nothing on a third start that never completes a recovery. Masked GRPO changed almost nothing (\num{0.50} and \num{0.76}): the starts already turn back at almost every dead end, so the attempts the mask keeps nearly all earn the same reward and most groups give no update. Dropping the same number of attempts at random still learned in five of six runs (means \num{0.76} and \num{0.87}). On the tree, standard GRPO learned to resume into the untried branch (0.42 to \num{0.72}, with a wide spread over seeds) and carried it to an unseen depth, but barely learned to climb; masked and random-drop both learned neither, and because the random-drop control itself failed there, the tree does not isolate the effect of removing backtracking attempts. The tree start scores only 0.23 to 0.48 on the menu-shuffle test for forward states, below our 0.7 gate, so the resume result is a change in a forced probe (untried against searched branch) and in success, not a gate-checked strategy. With coin-flip rewards the policy collapsed.
+\end{abstract}
+
+\section{Introduction}
+
+Reinforcement learning with verifiable rewards makes language models much more accurate on their first attempt. A growing body of work says it rarely makes them solve what they could not already solve with more attempts. Base models catch up with RL-trained models when given tens to hundreds of samples \cite{yue2025}. A decomposition of accuracy gains finds that finishing within the token limit is most of the change where the budget binds, and that reach adds at most 2.1 percentage points \cite{yang2026outcome}. GRPO has also been described as a conservative reweighting that sharpens existing biases \cite{ni2025}. The clear exceptions come from small controlled tasks, where RL assembles a new procedure from steps the model already has and needs help: installed building blocks \cite{yuan2025} or easier problems mixed in \cite{prakash2025}.
+
+Search is the natural test. Theory proves that outcome reward alone can teach backtracking. Wei and Kim study a fork-and-diamond graph with a lookup-table policy. Supervised training on shortest paths leaves backward moves untouched; policy-gradient RL with a success-minus-length reward learns them \cite{wei2026}. Yang et al.\ study a hidden $k$-ary tree with a toy transformer: depth-1 trees teach it to go back from a failed leaf and not repeat a child, depth-2 trees teach it to leave an exhausted node, and the result carries to deeper trees \cite{yang2026search}. Neither theory has been tested on a pretrained language model; the language models that backtrack reliably were taught by supervision or by their harness. Beresnev et al.\ take Qwen3-0.6B from 3.8\% to 76.5\% success on a hidden graph with supervised recovery targets, yet only 47.7\% of its backtracks return to the right place \cite{beresnev2026}.
+
+A second gap sits underneath. GRPO \cite{shao2024} gives no direct reward signal to behaviour that is missing from its sampled attempts. Yu et al.\ argue, to first order, that the expected change in an unsampled behaviour is about zero \cite{yu2026}. A network shares its weights across situations, so an update on one history can still move another. No theory covers this spill-over for RL; the learning-dynamics framework of Ren and Sutherland does not apply directly to policy optimisation \cite{ren2025}.
+
+Removing a behaviour's attempts from GRPO is not a new mechanism. Wong, Engels and Nanda drop monitor-flagged attempts from the GRPO advantage calculation to stop reward hacking in Qwen3-4B. The behaviour still broke out in four of ten seeds, and most runs ended either unchanged or fully broken out \cite{wong2026}. They screen an unwanted behaviour and measure its rate; we screen a wanted strategy and measure its quality on fixed held-out states.
+
+\paragraph{Question.} When GRPO improves Qwen2.5-0.5B at hidden-graph search, is it building a search strategy or sharpening old habits? And which parts of the strategy still improve when every attempt that backtracks is removed from the update? We split backtracking into three parts. \emph{Turn}: go back at a dead end. \emph{Retreat}: stop the walk back at the right fork (on a tree, also \emph{climb} out of a fork whose branches are all tried). \emph{Resume}: take an untried branch. Our working hypothesis is that masked GRPO can teach the turn, because attempts that stop at a dead end stay in the update and are pushed down. It should not teach retreat or resume, because no situation after the first backward move ever enters the update.
+
+\paragraph{Contributions.} (1) A negative result with its diagnosis: in our first attempt, 98--101\% of an apparent recovery gain came from stopping less, and the models chose letters by position (Section~\ref{sec:first}). (2) Three checks that every later claim must pass: a menu-shuffle score, a stop split, and a lookup-table control. (3) Standard GRPO builds recovery on the single fork from two of three starts, and the gain is not only stopping less (Section~\ref{sec:exp1}). (4) On a hidden tree its resume probe rises, also at an unseen depth, and it barely learns to climb; the tree start fails the menu-shuffle gate on forward states (0.23 to 0.48), so this is a probe and success result, not a gate-checked strategy (Section~\ref{sec:tree}). (5) Under the mask nothing after the turn improves, because once a model turns reliably the mask leaves almost no reward differences in the group. On the fork a matched random-drop control still learns; on the tree the same control fails too, so the tree does not isolate the mask.
+
+\section{Methods}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=7mm and 9mm, >=Stealth,
+  n/.style={circle,draw,minimum size=5.5mm,inner sep=0pt,font=\scriptsize},
+  dead/.style={n,fill=black!18}, goal/.style={n,very thick},
+  lab/.style={font=\scriptsize}, box/.style={draw,rounded corners=2pt,inner sep=3pt,font=\scriptsize,align=left}]
+% (a) single fork
+\node[lab] at (0.9,1.55) {(a) single fork};
+\node[n] (s) at (0,0) {$s$};
+\node[n] (f) at (0.9,0) {$f$};
+\node[n] (a1) at (1.8,0.6) {};
+\node[n] (a2) at (2.7,0.6) {};
+\node[dead] (a3) at (3.6,0.6) {\tiny D};
+\node[n] (b1) at (1.8,-0.6) {};
+\node[n] (b2) at (2.7,-0.6) {};
+\node[goal] (b3) at (3.6,-0.6) {\tiny G};
+\draw (s)--(f) (f)--(a1) (f)--(b1);
+\draw[bend left=18] (a1) to (a2); \draw[bend right=18] (a1) to (a2);
+\draw[bend left=18] (a2) to (a3); \draw[bend right=18] (a2) to (a3);
+\draw[bend left=18] (b1) to (b2); \draw[bend right=18] (b1) to (b2);
+\draw[bend left=18] (b2) to (b3); \draw[bend right=18] (b2) to (b3);
+% (b) binary tree depth 2
+\node[lab] at (5.9,1.55) {(b) binary tree, depth 2};
+\node[n] (r) at (5.9,1.0) {$r$};
+\node[n] (u) at (5.1,0.1) {$u$};
+\node[n] (v) at (6.7,0.1) {$v$};
+\node[dead] (u1) at (4.7,-0.8) {\tiny D};
+\node[dead] (u2) at (5.5,-0.8) {\tiny D};
+\node[goal] (v1) at (6.3,-0.8) {\tiny G};
+\node[dead] (v2) at (7.1,-0.8) {\tiny D};
+\draw (r)--(u) (r)--(v) (u)--(u1) (u)--(u2) (v)--(v1) (v)--(v2);
+\draw[->,densely dashed] (4.45,-0.6) to[bend left=30] node[left,lab]{turn} (4.75,0.05);
+\draw[->,densely dashed] (5.35,0.25) to[bend right=25] node[right,lab,pos=0.2]{\,resume} (5.6,-0.5);
+\draw[->,densely dashed] (4.95,0.4) to[bend left=30] node[left,lab]{climb} (5.6,1.05);
+% (c) mask
+\node[lab] at (11.3,1.55) {(c) what enters the update (one group of 48 attempts)};
+\node[box] (t1) at (10.1,0.85) {forward, forward, GOAL};
+\node[box] (t2) at (10.1,0.2) {forward, forward, DEAD, STOP};
+\node[box] (t3) at (10.1,-0.45) {forward, DEAD, \textbf{back}, \dots, GOAL};
+\node[box] (t4) at (10.1,-1.1) {forward, \textbf{back}, forward, \dots};
+\node[lab,anchor=west] at (12.3,0.85) {standard $\checkmark$\quad masked $\checkmark$};
+\node[lab,anchor=west] at (12.3,0.2) {standard $\checkmark$\quad masked $\checkmark$};
+\node[lab,anchor=west] at (12.3,-0.45) {standard $\checkmark$\quad masked $\times$};
+\node[lab,anchor=west] at (12.3,-1.1) {standard $\checkmark$\quad masked $\times$};
+\end{tikzpicture}
+\caption{Tasks and the mask. (a) Single-fork graph: one branch ends in the goal (G), the other in a dead end (D). (b) Binary tree with one hidden goal leaf, with the three skills: turn, climb, resume. (c) Masked GRPO drops every attempt that contains an executed backward move; random-drop removes the same number at random.}
+\label{fig:schematic}
+\end{figure}
+
+\paragraph{Model and interface.} All runs use Qwen2.5-0.5B \cite{qwen2025} with full-parameter updates. At each step the model sees its current node, a menu of incident edges with their directions and destinations, and the remaining budget. It answers with one letter from \texttt{A} to \texttt{G}. The first six letters index the menu; \texttt{G} means STOP. A letter outside the menu uses up a move. The model sees \texttt{GOAL} or \texttt{DEAD} only on arriving at a leaf.
+
+\paragraph{Single-fork task (Experiment 1).} We keep the fork-and-diamond graph adapted from Wei and Kim \cite{wei2026} (Figure~\ref{fig:schematic}a): depth 3, a budget of 14 moves, and a prompt that tells the model to take backward edges after \texttt{DEAD}. The reward is $\mathbf{1}\{\text{goal}\}-0.01\cdot\text{moves}$. A policy that never backtracks reaches the goal half the time, so 50\% is the ceiling without backtracking. This task has one place to return to, so it cannot test where to return.
+
+\paragraph{Tree task (Experiments 2 and 3).} The second task is the hidden tree of Yang et al.\ \cite{yang2026search} (Figure~\ref{fig:schematic}b): a full binary tree with one hidden goal leaf, one edge per parent and child, and revisits allowed. Training uses depths 1 and 2. Depth 3 is never trained and is the test of generalisation. The move caps are 8, 15 and 30 at depths 1, 2 and 3. The prompt is neutral: ``Find the hidden goal leaf. Choose exactly one letter from the current menu. G means STOP.'' It does not mention backtracking. The reward is the same, and the level without backtracking is one over the number of leaves.
+
+\paragraph{Starting models.} GRPO needs a start that reads the menu. Each start is the base model after supervised practice on the action format: forward paths to the goal, the walk back from the goal, STOP at the end, and an early STOP on every eighth graph. No example shows a \texttt{DEAD} leaf. So the pieces of backtracking are given (moving backward, after a goal), and what GRPO must add is their use after a failure. A start is accepted only if its menu-shuffle score on return states is at least 0.7.
+
+\paragraph{GRPO arms.} One group is 48 attempts on one graph with one hidden goal, sampled at temperature 1.7. Each group gives one AdamW step at learning rate $3\times10^{-6}$ with gradient clipping at norm 1. Advantages are rewards standardised over the retained attempts, and each attempt's loss is averaged over its moves (clipped ratio objective, no KL term). Runs last 300 groups. \textbf{Standard}: all 48 attempts enter the update. \textbf{Masked}: every attempt that contains an executed backward move is dropped before the reward mean and spread are computed (Figure~\ref{fig:schematic}c); groups with fewer than two retained attempts, or with identical retained rewards, give no update. \textbf{Random-drop}: the same number of attempts is dropped, chosen at random, which separates ``backtracking removed'' from ``less data'', following the matched control of Wong et al.\ \cite{wong2026}. \textbf{Random reward}: standard GRPO with coin-flip rewards, so any change comes from updating as such.
+
+\paragraph{Measurements.} All evaluation is at temperature 1.0 on held-out graphs with fixed random draws, so every checkpoint faces the same graphs and the same dice. \emph{Unaided success} is the share of attempts that reach the goal (single fork: 128 graphs, 4 attempts each; tree: 64 graphs at depths 1 and 2 and 32 at depth 3, 4 attempts each). \emph{Success after a dead end} is the same among attempts that reached a dead leaf. The three skills are read from the model's probabilities at fixed forced states. \emph{Turn}: the backward letter at a dead leaf. \emph{Climb} (tree): the backward letter at a fork whose children are all exhausted. \emph{Resume} (tree): the untried child at a fork just returned to; a model that ignores history gives the tried and the untried child the same probability.
+
+\paragraph{Check 1: menu-shuffle score.} We rescore each state after reordering the graph's edge list. This reassigns the letters and leaves the graph and history fixed. The score $\lambda$ is 1 if the model's probabilities follow the menu content and 0 if they follow letter position. No claim that a model ``learned to backtrack'' is made at $\lambda<0.7$.
+
+\paragraph{Check 2: stop split.} A model can reach more goals only because it stops less. To separate this, we build a hybrid policy that takes its STOP probability from one checkpoint and its choice among the six letters from another. We run the same held-out search for four combinations: start, trained STOP with start letters, start STOP with trained letters, and trained. The stop part of the gain is the Shapley average $\tfrac12[(\text{stop only}-\text{start})+(\text{trained}-\text{letters only})]$, and the letter part is the rest. We also report each checkpoint with STOP forbidden (its probability is handed to the remaining letters).
+
+\paragraph{Check 3: lookup-table control.} We repeat each arm with a policy that has one independent row of numbers per observable state. Rows share nothing, so under the mask a row reached only after a backward move must not change at all (Section~\ref{sec:controls}). Whatever the language model shows beyond this is carried by shared weights.
+
+Changes made after the plan was fixed (a faster but equivalent update, how the starts were built and chosen, the learning rate, and a smaller run matrix) are listed in Appendix~\ref{app:deviations}.
+
+\section{Why the first attempt was uninformative}
+\label{sec:first}
+
+The first version of this project trained for 12 groups of 48 attempts from three older starting models and then tested recovery on two-fork graphs. It looked like a positive result. It was not (Figure~\ref{fig:first}).
+
+\begin{figure}[ht]
+\centering
+\fig{0.46\linewidth}{fig_first_attempt}
+\caption{The first attempt. (a) Recovery after two dead ends rose under masked GRPO. (b) The policies stopped far less, and stopping less explains 98--101\% of the gain. (c) Menu-shuffle score: the old start and the six policies trained from it follow letter position; the rebuilt starts follow the menu.}
+\label{fig:first}
+\end{figure}
+
+\paragraph{The apparent gain.} From matched dead-end histories on two-fork graphs, the three masked policies reached the goal in 769 of 6,144 trials (12.52\%). The shared start reached it in 79 of 2,048 (3.86\%). The mean gain was $+8.66$ points (graph interval $[+7.16,+10.22]$), although no attempt with a backward move had entered the update.
+
+\paragraph{It was stopping less.} The masked policies stopped in 10.04\% of runs, down from 74.90\%. A simulated walker that sees only how many edges the current node has, and samples from each policy's own action frequencies, reproduced every policy's goal rate within 0.51 points. Splitting its gain between STOP rates and letter choices attributed 98\% to 101\% of each masked policy's gain to STOP.
+
+\paragraph{The models chose letters by position.} The test that should have shown strategy, a score for using the earlier failure to pick the right exit, moved by $+0.03$ points (interval $[-0.08,+0.13]$). The menu-shuffle test confirmed it directly: for the starting policy and all six policies trained from it, $\lambda$ lay between $-0.02$ and $+0.03$ in every suite, even on return states like those in their supervised training. This covers the cohort used here; a second cohort from the same project, started from a prompt-only model, scored 0.39 to 0.63 on those return states. The supervised targets had always used the earlier of two parallel letters, so position and content were confounded in pre-training.
+
+\paragraph{What we changed.} A start that does not read the menu cannot show whether GRPO improves the choice of direction. On the post-goal return states the old start scored $\lambda=0.006$ (95\% interval $[0.001,0.010]$). Retraining the start for longer on the same recipe fixed this: the three starts used below score 0.99 to 1.00 on the same states. The new experiments use these starts, 300 groups instead of 12, a stop split on every gain, and a second task with more than one place to return to.
+
+\section{Experiment 1: does standard GRPO learn to recover on the single fork?}
+\label{sec:exp1}
+
+\paragraph{Three starts, three missing pieces.} All three starts read the menu and turn back in 97\% (B) to 100\% (A, C) of the attempts that reach a dead end; at the forced dead-leaf state the backward letter has probability 0.80 to 0.84. They differ in what comes next. \emph{Start A} (seed 43) gets back to the fork in 99\% of those attempts and then finds the goal in 52\%; it almost never stops, and its unaided success is 0.771. \emph{Start B} (seed 45) gets back to the fork in 79\% and then stops: 96\% of its dead-end attempts end in STOP and 0.8\% reach the goal (success 0.469). \emph{Start C} (seed 44) turns back but never arrives at the fork again (0 of its dead-end attempts), so it never recovers (success 0.551). The gate, fixed before the runs: success at least 0.10 above the start's own value at some evaluation, and higher success after a dead end.
+% SRC (start descriptions): step-0 eval of runs/runpod/exp1-pilot/standard-start{43s960,45s960,44}-seed42-lr3e-6/metrics.jsonl
+%   (free.turn_after_dead 1.000/0.966/1.000, dead_leaf.backward 0.837/0.811/0.797, fork_after_dead, success_after_dead, stop_after_dead, free_success)
+
+\begin{figure}[ht]
+\centering
+\figtop{0.68\linewidth}{fig_exp1_curves}{634}
+\caption{Experiment 1, groups 0 to 300. One column per start. Top: unaided success (dotted line: the 50\% level of a policy that never backtracks). Bottom: success after a dead end. The full figure, with the STOP share and the share the mask keeps, is Appendix Figure~\ref{fig:exp1full}.}
+\label{fig:exp1}
+\end{figure}
+
+\begin{table}[ht]
+\centering\small
+\caption{Experiment 1, last evaluation (group 300). Mean over GRPO seeds 42--44, range in brackets; single runs where one seed is given. ``STOP forbidden'' is unaided success when the model may not stop (one counterfactual, not a bound; for standard on start A it covers seeds 43 and 44). Active groups are groups that gave an update, out of 300. $\lambda$ is the mean menu-shuffle score at the end.}
+\label{tab:exp1}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llcccccc}
+\toprule
+Start & Arm (seeds) & Success & After a dead end & \multicolumn{2}{c}{STOP forbidden} & Active groups & $\lambda$\\
+ & & start $\to$ end & start $\to$ end & start & end & & \\
+\midrule
+A & standard (\num{42--44}) & 0.771 $\to$ \num{0.965} [\num{0.959}, \num{0.975}] & 0.520 $\to$ \num{0.920} & 0.771 & \num{0.967} & \num{189--246} & \num{1.00}\\
+% SRC: summary_numbers.md, row A (seed 43) | standard. STOP-forbidden end: stopsplit of seeds 43/44 (pilot seed 42 has no checkpoint)
+A & masked (\num{42--44}) & 0.771 $\to$ \num{0.756} [\num{0.730}, \num{0.779}] & 0.520 $\to$ \num{0.494} & 0.771 & \num{0.756} & \num{16--22} & \num{1.00}\\
+% SRC: row A | masked
+A & random-drop (\num{42--44}) & 0.771 $\to$ \num{0.865} [\num{0.807}, \num{0.910}] & 0.520 $\to$ \num{0.735} & 0.771 & \num{0.865} & \num{118--170} & \num{0.99}\\
+% SRC: row A | random-drop
+A & random reward (\num{42}) & 0.771 $\to$ \num{0.186} & 0.520 $\to$ \num{0.065} & 0.771 & \num{0.219} & \num{300} & \num{1.00}\\
+% SRC: row A | standard (random reward)
+\midrule
+B & standard (\num{42--44}) & 0.469 $\to$ \num{0.952} [\num{0.908}, \num{0.980}] & 0.008 $\to$ \num{0.903} & 0.666 & \num{0.952} & \num{229--283} & \num{0.98}\\
+% SRC: row B (seed 45) | standard
+B & masked (\num{42--44}) & 0.469 $\to$ \num{0.496} [\num{0.475}, \num{0.510}] & 0.008 $\to$ \num{0.004} & 0.666 & \num{0.642} & \num{22--26} & \num{0.96}\\
+% SRC: row B | masked
+B & random-drop (\num{42--44}) & 0.469 $\to$ \num{0.758} [\num{0.701}, \num{0.809}] & 0.008 $\to$ \num{0.510} & 0.666 & \num{0.758} & \num{155--203} & \num{0.94}\\
+% SRC: row B | random-drop
+\midrule
+C & standard (42) & 0.551 $\to$ 0.568 & 0.000 $\to$ 0.000 & -- & -- & 297 & 1.00\\
+% SRC: row C (seed 44) | standard (single run by design, no checkpoint saved)
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Standard GRPO passes on A and B, not on C.} From start A (Figure~\ref{fig:exp1}, Table~\ref{tab:exp1}), success rose from 0.771 to \num{0.965} (range \num{0.959} to \num{0.975}) and success after a dead end from 0.520 to \num{0.920}. % SRC: row A | standard
+From start B, success rose from 0.469 to \num{0.952} (\num{0.908} to \num{0.980}) and success after a dead end from 0.008 to \num{0.903}. % SRC: row B | standard
+All \num{6} of these runs pass the gate. % SRC: per-run check on metrics.jsonl (best eval - step 0 >= 0.10 and higher success after dead end)
+From start C nothing changed in 300 groups: success ended at 0.568 (best evaluation 0.586), and no dead-end attempt ever reached the goal, so the gate fails. This is consistent with an exploration failure, which we did not test directly: in evaluation the start never gets back to the fork, training success stayed at \num{51}\% of attempts over the run, and turning back alone earns nothing on this graph. On A and B, GRPO made an occasionally sampled recovery reliable.
+% SRC (C): runs/runpod/exp1-pilot/standard-start44-seed42-lr3e-6/metrics.jsonl (last eval, max over evals; training success = sum of success_rate*48 over groups = 7282 of 14400)
+
+\paragraph{The gain is not only stopping less.} Start A almost never stops, and its stop split puts the whole gain on letters (\num{0.187} and \num{0.203} of gains of \num{0.188} and \num{0.203}; seeds 43 and 44). % SRC: runs/runpod/stopsplit/standard-start43s960-seed{43,44}-lr3e-6.json
+Start B ends 52\% of its attempts in STOP, so it needs the split. For seed 42 the four hybrid policies give: start 0.469; trained STOP with start letters \num{0.666}; start STOP with trained letters \num{0.535}; trained \num{0.967}. % SRC: runs/runpod/stopsplit/standard-start45s960-seed42-lr3e-6.json (split.fork.success)
+Over the three seeds the Shapley split gives \num{0.28} to \num{0.35} for STOP and \num{0.16} to \num{0.18} for letters. % SRC: summary_numbers.md row B | standard, last column
+The trained STOP habit alone adds \num{0.20}, and the Shapley stop share is \num{0.63} to \num{0.68}; \num{36}\% to \num{59}\% of the gain is an interaction that the split divides evenly, so the share depends on the order in which the two changes are applied. % SRC: stopsplit standard-start45s960-seed{42,43,44}: stop_share 0.63/0.63/0.68; (trained - stop_only - letters_only + start)/gain = 0.47/0.36/0.59
+Forbidding STOP in the start gives the same 0.666. That is one counterfactual, not an upper bound: it hands the start's STOP probability to its remaining letters. The direct evidence is success after a dead end, which rose from 0.008 to \num{0.903}: the trained model finishes the recovery, which the start almost never did. % SRC: row B | standard, "After dead end"
+The menu-shuffle score on return states was between \num{0.90} and \num{1.00} at the end of all \num{19} task-reward runs (forward states: \num{0.97} to \num{1.00}), so the trained models still read the menu. % SRC: per-run permutation event at step 300 (return minimum 0.904, random-drop start B seed 43; forward minimum 0.968)
+
+\paragraph{Masked GRPO: almost no update, for a structural reason.} From start B the masked arm ended at \num{0.496} with success after a dead end at \num{0.004}; from start A it ended at \num{0.756}, slightly below the start. % SRC: rows B | masked and A | masked
+The mask kept \num{46}\% of the attempts, but only \num{16} to \num{26} of 300 groups gave any update. % SRC: columns "Kept share of attempts", "Active groups", masked rows
+These starts already turn back at almost every dead end, so an attempt without a backward move is almost always one that walked straight to the goal: over \num{99}\% of the kept attempts reached the goal, with the same reward. % SRC: column "Kept attempts that succeeded", masked rows (0.994 to 0.997)
+A group whose kept attempts all have the same reward has no reward differences and is skipped (\num{254} to \num{277} of 300 groups). % SRC: column "Flat / too-few groups", masked rows
+The policy is not literally unchanged: the probability of the backward letter at the dead leaf rose from 0.81 to \num{1.00} on start B and from 0.84 to \num{0.99} on start A, which is the elimination effect in a small dose. % SRC: columns "P(backward) at dead leaf, step 0 / end", masked rows
+So on this task, with starts that already turn, the mask removes almost all reward variance (\num{16} to \num{26} of 300 groups still updated). This is not specific evidence about how credit for backward moves spreads, and our hypothesis that the mask teaches the turn by elimination could not be properly tested, because the turn was already in place.
+
+\paragraph{Random-drop still learns something.} Dropping the same number of attempts at random ended at \num{0.758} from start B (after a dead end \num{0.510}) and \num{0.865} from start A (\num{0.735}), with \num{118} to \num{203} active groups. % SRC: rows B | random-drop and A | random-drop
+This is well short of standard GRPO, and five of the six runs pass the gate; start A seed 44 does not (\num{+0.04} at the end, \num{+0.09} at best). % SRC: per-run, random-drop-start43s960-seed44 (0.807 end, 0.863 best, start 0.771)
+On start B it is \num{0.09} above the start with STOP forbidden, and its valid-letter rate fell to \num{0.90}. % SRC: row B | random-drop: 0.758 - 0.666; column "Valid letters, end"
+The control is also harsh: the number dropped is matched group by group, so \num{52} to \num{103} groups per run kept too few attempts to update. % SRC: column "Flat / too-few groups", random-drop rows
+We state the direction only: on the single fork, runs that lost the same number of attempts at random mostly still learned, and runs that lost exactly the backtracking attempts did not.
+
+\section{Experiments 2 and 3: search on a hidden tree}
+\label{sec:tree}
+
+\paragraph{The start.} The tree start (seed 43, step 960) scores 0.84 on the menu-shuffle test for return states, but only \num{0.23} to \num{0.48} on forward states, below our 0.7 line. It already turns back at a dead leaf with probability 1.00. After returning to a fork it picks the untried child with probability 0.42 and the child it has just searched with 0.41: a coin flip. At an exhausted fork it climbs with probability 0.14. Its success is 0.633, 0.289 and 0.078 at depths 1, 2 and 3, close to the no-backtracking levels of 0.5, 0.25 and 0.125 except at depth 1. So the turn comes for free from pre-training, and GRPO has to add resume and climb, which both come after a backward move. Resume and climb are measured at forced states: the first such fork on a reference depth-first trace, which is the bottom fork. They are off-policy probes, not rates in free search.
+% SRC: step-0 eval of any tree run (identical), e.g. runs/runpod/tree-pilot/standard-d12-start43-seed42-lr3e-6/metrics.jsonl;
+%   shuffle score: runs/runpod/tree-starts/neutral-d12-seed43/metrics.jsonl, check at step 960 (return_interior 0.84; forward_interior/forward_root edge 0.23/0.24, direction 0.42/0.48)
+
+\begin{table}[ht]
+\centering\small
+\caption{Tree task, last evaluation (group 300). Mean over GRPO seeds 42--44 with the range in brackets; the depth-1-only runs are shown per seed because one collapsed. Resume and climb are probabilities at forced states. Depth 3 is never trained. Active groups are out of 300.}
+\label{tab:tree}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Arm (trained depths; seeds) & \multicolumn{3}{c}{Success at depth} & \multicolumn{2}{c}{Resume at depth} & Climb & Active\\
+ & 1 & 2 & 3 & 2 & 3 & depth 2 & groups\\
+\midrule
+Start (no GRPO) & 0.633 & 0.289 & 0.078 & 0.424 & 0.322 & 0.144 & --\\
+Standard (1+2; \num{42--44}) & \num{0.983} & \num{0.616} [\num{0.512}, \num{0.730}] & \num{0.336} [\num{0.297}, \num{0.375}] & \num{0.717} & \num{0.773} & \num{0.233} & \num{287--292}\\
+% SRC: summary_numbers.md, tree rows standard | 1,2 | depths 1, 2, 3
+Standard (1 only; seed \num{42}) & \num{1.000} & \num{0.371} & \num{0.180} & \num{0.766} & \num{0.310} & \num{0.108} & \num{259}\\
+Standard (1 only; seed \num{43}) & \num{0.996} & \num{0.613} & \num{0.234} & \num{0.832} & \num{0.720} & \num{0.278} & \num{255}\\
+Standard (1 only; seed \num{44}) & \num{0.273} & \num{0.031} & \num{0.000} & \num{0.258} & \num{0.030} & \num{0.165} & \num{221}\\
+% SRC: last eval of runs/runpod/tree-exp/standard-d1-start43-seed{42,43,44}-lr3e-6/metrics.jsonl
+Masked (1+2; \num{42--44}) & \num{0.673} & \num{0.355} [\num{0.332}, \num{0.391}] & \num{0.188} [\num{0.133}, \num{0.219}] & \num{0.459} & \num{0.481} & \num{0.048} & \num{13--19}\\
+% SRC: tree rows masked | 1,2
+Random-drop (1+2; \num{42--44}) & \num{0.518} & \num{0.305} [\num{0.246}, \num{0.352}] & \num{0.182} [\num{0.156}, \num{0.219}] & \num{0.502} & \num{0.465} & \num{0.045} & \num{89--135}\\
+% SRC: tree rows random-drop | 1,2
+Random reward (1+2; \num{42}) & \num{0.000} & \num{0.000} & \num{0.000} & \num{0.000} & \num{0.000} & \num{0.000} & \num{300}\\
+% SRC: tree rows standard (random reward) | 1,2
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Experiment 2: standard GRPO learns to resume, and barely to climb.} Trained on depths 1 and 2, standard GRPO raised success to \num{0.983}, \num{0.616} and \num{0.336} at depths 1, 2 and 3 (Table~\ref{tab:tree}). % SRC: tree rows standard | 1,2
+Resume at depth 2 went from 0.424 to \num{0.717}, and the probability of re-entering the branch just searched fell from 0.41 to \num{0.18}. % SRC: columns "Resume, end", "Re-enter searched branch, end", standard | 1,2 | depth 2
+At depth 3, which was never trained, resume reached \num{0.773}. % SRC: standard | 1,2 | depth 3
+Because the start's forward-state shuffle score (0.23 to 0.48) is below the 0.7 gate, we report this as a change in the forced probe and in success, not as a gate-checked strategy.
+Climb moved much less: 0.144 to \num{0.233} at depth 2. % SRC: column "Climb, end", standard | 1,2 | depth 2
+A model that resumes but does not climb can search one subtree and not the next. This may be what limits depth 3, where \num{43}\% to \num{66}\% of attempts run out of turns (seed 44 also ends \num{23}\% of them in STOP); we did not test it. % SRC: depth-3 free.budget_rate at the last eval, standard 1,2 runs (0.664, 0.602, 0.430)
+The stop split puts most of the gain on letters (depth 2: \num{0.377} of \num{0.441} and \num{0.168} of \num{0.223}; seeds 43 and 44). % SRC: runs/runpod/stopsplit/standard-d12-start43-seed{43,44}-lr3e-6.json
+The spread over seeds is large: depth-2 success \num{0.512} to \num{0.730}, resume \num{0.550} to \num{0.815}, climb \num{0.107} to \num{0.324}, with one seed ending below the start's 0.144. % SRC: ranges in the same rows
+
+\paragraph{Depth 1 alone is unstable.} The three depth-1-only runs differ too much to average (Table~\ref{tab:tree}, Appendix Figure~\ref{fig:treedepth}). Seed 42 made depth 1 perfect and learned to resume at depth 2 (\num{0.766}), but at depth 3 it fell back to stopping: \num{78}\% of its attempts ended in STOP. Seed 43 did as well at depth 2 as the depth 1+2 curriculum (\num{0.613}), yet \num{63}\% of its depth-3 attempts ended in STOP (success \num{0.234}). Seed 44 collapsed into stopping everywhere (depth-1 success \num{0.273}, STOP in \num{73}\% of depth-1 attempts, turn probability 0.00). % SRC: last eval of the three standard-d1 runs (free.success, free.stop_rate, forced)
+So in two of three seeds the resume probe rose from depth-1 training and transferred one level down (with the same shuffle-gate caveat), as Yang et al.\ predict \cite{yang2026search}, but all three runs stop at depth 3 far more than the depth 1+2 runs (\num{0.02} to \num{0.23}) and score below them (\num{0.00} to \num{0.23} against \num{0.30} to \num{0.38}). % SRC: depth-3 stop_rate and success, standard d1 vs d12 runs
+Their further prediction, that depth-2 training teaches the climb, holds only weakly here in 300 groups.
+
+\begin{figure}[ht]
+\centering
+\fig{0.52\linewidth}{fig_tree_skills}
+\caption{Tree task. Turn, climb and resume at fixed forced states against training group, by arm.}
+\label{fig:treeskills}
+\end{figure}
+
+\paragraph{Experiment 3: masked and random-drop learn neither skill.} Under the mask (Figure~\ref{fig:treeskills}), resume stayed at chance at depth 2 (\num{0.459}, with \num{0.494} for the searched branch). At depth 3 it rose from 0.322 to \num{0.481}, but the searched branch is at \num{0.474}, so it is still a coin flip. Climb fell from 0.144 to \num{0.03}--\num{0.06}. % SRC: tree rows masked | 1,2 | depth 2 (Resume, Re-enter, Climb ranges)
+Random-drop was no better. Its resume probe reads \num{0.502}, its climb is \num{0.00} to \num{0.13}, depth-1 success fell from 0.633 to \num{0.518}, and depth 2 did not improve (\num{0.305} against 0.289). % SRC: tree rows random-drop | 1,2 | depths 1, 2
+Both arms had few usable updates: \num{13} to \num{19} active groups of 300 for masked, \num{89} to \num{135} for random-drop (\num{113} to \num{140} of its groups kept too few attempts), against \num{287} to \num{292} for standard. % SRC: column "Active groups" (active, flat, too few)
+The reasons differ. About \num{56}\% of depth-1 and \num{80}\% of depth-2 training attempts contained a backward move, so the mask kept \num{31}\% to \num{32}\% of attempts. Over \num{99}\% of those reached the goal, and \num{205} to \num{241} of 300 groups were skipped as flat: the same loss of reward differences as on the fork. % SRC: masked-d12 group records: mean backward_rate by depth (0.56-0.57, 0.80), retained/48 (0.314-0.322), retained_success/retained (0.994-0.996), status counts
+Random-drop kept a similar share with mixed rewards, but most of its skipped groups kept too few attempts, and the updates it did make hurt depth 1. The random-drop control itself failed on the tree, so the tree does not isolate the effect of removing backtracking attempts. Only the single-fork comparison bears on the mask itself.
+
+Success did rise a little in the masked arm (depth 2: 0.289 to \num{0.355}; depth 3: 0.078 to \num{0.188}), while the share of attempts ending in STOP fell to \num{0.00} (from 0.29 and 0.60). % SRC: tree rows masked, "Success, end", "STOP share, end"; step-0 free.stop_rate
+The start with STOP forbidden already scores \num{0.31} at depth 2 and \num{0.16} at depth 3. At depth 3 the STOP part is \num{0.06} to \num{0.09} of gains of \num{0.05} to \num{0.14} and exceeds the whole gain in seed 44, so that gain is mostly or entirely stopping less. At depth 2 it is \num{0.02} to \num{0.03} of gains of \num{0.04} to \num{0.10}, a mixed picture. % SRC: runs/runpod/stopsplit/masked-d12-start43-seed{42,43,44}-lr3e-6.json (start_no_stop 0.309 / 0.164; stop_share at depth 3: 0.61, 0.44, 1.14)
+These gains are small next to the seed spread and resume stayed a coin flip, so we do not claim a learned skill.
+
+\section{Controls}
+\label{sec:controls}
+
+\paragraph{Lookup-table control.} We ran every arm on a lookup-table policy, the setting of the theory \cite{wei2026}: one independent row of logits per observable state (Appendix~\ref{app:tabular}). On the single fork, standard and random-drop both went from 0.473 to 1.000 success and the masked arm ended at 0.553: its dead-leaf row moved to ``turn back'' by elimination (0.05 to 1.00), and every row reached only after a backward move was unchanged. So without shared weights the hypothesis holds exactly. The table's turn starts at 0.05, so there is something to eliminate; our language-model starts already turn.
+
+\paragraph{Random reward.} Standard GRPO with coin-flip rewards shows what updating alone does. In the language model it destroyed the policy: on the single fork (start A, one run) success fell from 0.771 to \num{0.186} with valid letters at \num{0.62}, and on the tree (one run) the model ended by stopping at once in every attempt, with success \num{0.000} at all depths. % SRC: summary_numbers.md rows "standard (random reward)"
+So updating alone does not produce the gains above.
+
+\paragraph{Menu-shuffle score.} Every task-reward Experiment 1 run ends above the 0.7 line (Table~\ref{tab:exp1}); the random-reward run scores \num{1.00} on return states and \num{0.80} on forward states. The tree start passes on return states (0.84) and fails on forward states (\num{0.23} to \num{0.48}); the score is not recomputed at the end of tree runs. Resume is a forward choice, so that result rests on the forced probe (untried branch \num{0.72} to \num{0.77}, searched branch \num{0.16} to \num{0.18}), not on a passed gate. % SRC: randomreward permutation event (0.999, 0.795); tree start check at step 960; tree rows standard | 1,2 Resume / Re-enter at depths 2, 3
+
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What was learned.} Standard GRPO goes beyond the no-backtracking level and raises success and the resume probe on a deeper tree than it trained on; the tree start fails the shuffle gate on forward states (0.23 to 0.48), so this is not a gate-checked strategy. The masked arm does not learn what comes after the turn. Two corrections apply. First, the claim that the mask teaches the turn by elimination could not be tested in the language model, because every start that read the menu already turned back; the lookup-table control shows the mechanism. Second, the reason the masked arm learns nothing after the turn is blunter than shared weights failing to carry it: once the model turns reliably, the attempts without a backward move nearly all earn the same reward, and the masked arm receives almost no update at all. The outcome agrees with the prediction of about zero change in excluded behaviour \cite{yu2026}, but for this structural reason, so it is weak evidence about how credit spreads through shared weights. We saw no breakout of the kind Wong et al.\ report \cite{wong2026} in the \num{nine} masked runs. % SRC: masked rows (A: 3, B: 3, tree: 3)
+
+Standard GRPO needed a start that sometimes completed a recovery (A and B) and failed from one that never did (C), in line with Prakash and Buvanesh \cite{prakash2025}. What it added was reliability after the turn: continuing to the goal on the fork and, by the forced probe only, resuming on the tree.
+
+\paragraph{Limits.} One model size; three seeds per arm, and single runs for start C and the random-reward controls. Starts were given backward moves after a goal, so GRPO assembles backtracking from given pieces. On the tree the random-drop control failed, so the tree does not isolate the mask. There is one tree start, it fails the menu-shuffle gate on forward states, and the resume and climb probes are forced bottom-fork states, not free search. Arms with the same GRPO seed share training graphs and the random seed, so they are paired, not independent. We chose the start checkpoints (step 960) ourselves after looking at several. Appendix~\ref{app:notrun} lists what was not run.
+
+\label{end:main}
+\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}
+\bibitem{yue2025} Yue et al. Does Reinforcement Learning Really Incentivize Reasoning Capacity in LLMs Beyond the Base Model? NeurIPS, 2025. \url{https://arxiv.org/abs/2504.13837}
+\bibitem{yang2026outcome} S.~Yang. What Outcome RL Buys: Finishing, Reliability, Rarely Reach. arXiv:2610.34894.
+\bibitem{ni2025} Ni et al. Can GRPO Help LLMs Transcend Their Pretraining Origin? arXiv:2510.15990.
+\bibitem{yuan2025} Yuan et al. From $f(x)$ and $g(x)$ to $f(g(x))$: LLMs Learn New Skills in RL by Composing Old Ones. ICLR, 2026. arXiv:2509.25123.
+\bibitem{prakash2025} Prakash and Buvanesh. What Can You Do When You Have Zero Rewards During RL? arXiv:2510.03971.
+\bibitem{wei2026} Stanley Wei and Juno Kim. Provable Benefits of RLVR over SFT for Reasoning Models: Learning to Backtrack Efficiently. ICML, 2026. arXiv:2606.22938.
+\bibitem{yang2026search} Yang, Huang, Liang, Chi. Agentic Transformers Provably Learn to Search via Reinforcement Learning. arXiv:2606.00183.
+\bibitem{beresnev2026} Beresnev, Makharev, Khalikov, Oseledets, Anokhin. Search, Fail, Recover: A Training Framework for Correction-Aware Reasoning. arXiv:2607.07492.
+\bibitem{shao2024} Zhihong Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. arXiv:2402.03300, 2024.
+\bibitem{yu2026} Yu, Chen, Liu, Zhang, Qu. Unveiling Implicit Advantage Symmetry: Why GRPO Struggles with Exploration and Difficulty Adaptation. arXiv:2602.05548.
+\bibitem{ren2025} Yi Ren and Danica J.~Sutherland. Learning Dynamics of LLM Finetuning. ICLR, 2025. arXiv:2407.10490.
+\bibitem{wong2026} Wong, Engels, Nanda. Designing Effective Monitor-Based Interventions for Mitigating Reward Hacking During RL. arXiv:2611.09828.
+\bibitem{qwen2025} Qwen Team. Qwen2.5 Technical Report. arXiv:2412.15115.
+\end{thebibliography}
+
+\appendix
+\section{Deviations from the plan}
+\label{app:deviations}
+
+We list every change made after the plan was fixed.
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item \emph{Faster update.} The original update scores every move of an attempt as a separate sequence. Each move's prompt is a prefix of the last one, so we score each attempt in one pass and read the action probabilities at the end of every prefix. On sampled groups its gradient agrees with the original as closely as the original agrees with itself at another batch size (cosine 0.9998 on the tree; 0.998--0.9996 on the single fork, where the original against itself gives 0.9976--0.9991). All runs in one experiment use the same update.
+\item \emph{How starts were built.} The original builder (\texttt{debiased run}) produced the seed-44 start. Its selection step never fired on our hardware, and each of its checks took about ten minutes. We wrote \texttt{fork\_start.py}, which trains the same recipe on the same data and saves a checkpoint at fixed steps with lighter checks. It produced the seed-43 and seed-45 starts (step 960). Checkpoints are taken at fixed steps, not at a selected step. The seed-45 builder run was stopped after its step-1280 check to free a GPU slot, so its folder has no completion marker; its step-960 check is complete.
+\item \emph{Which starts are used.} The plan named the seed-42 to 44 starts of the original recipe. Seed 42 was rejected (valid-letter rate 0.506). The seed-44 start turns back at dead ends but never reaches the fork again, and standard GRPO did not improve it. The main starts are therefore seeds 43 and 45 at step 960; seed 44 is reported as a start from which GRPO does not learn.
+\item \emph{Learning rate.} Pilots ran at $3\times10^{-6}$ and $10^{-5}$. The higher rate was tried on starts B and C and on the tree, not on A. It collapsed on C (valid letters fell from 0.95 to 0.46 by group 75) and on the tree (depth-1 success 0.76 to 0.41 at group 125), and became unstable on B (success 0.77 at group 50, then 0.62 with valid letters at 0.77 at group 100); these three runs were stopped. All reported runs use $3\times10^{-6}$. This was fixed before any full run finished.
+\item \emph{Fewer runs.} Experiment 1 uses two starts by three arms by three seeds, plus one standard run on the seed-44 start: 19 runs where the plan had 27 (three starts in full), and one random-reward run. The cut kept compute inside a 30 USD budget; the GPU time for everything reported here cost 12.47 USD.
+\item \emph{Shuffle test.} During GRPO runs the menu-shuffle score is computed on the post-goal return states only (3,072 prompts), at the end of each run. Starts were scored on the full set.
+\end{itemize}
+
+\section{What was not run}
+\label{app:notrun}
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item The tree with the instructed prompt (only the neutral prompt was run).
+\item Depth 4 on the tree, and the 1.5B model.
+\item A second tree start. A seed-44 tree start was built and passed its gate but was not used.
+\item The full Experiment 1 matrix of 27 runs (19 were run; start C has one standard run only).
+\item Checkpoints at intermediate steps: only the last step of each run was saved.
+\item Stop splits for the three seed-42 pilot runs (standard on starts A and C, and standard on tree depths 1 and 2), which saved no checkpoint.
+\item The menu-shuffle score at the end of tree runs.
+\end{itemize}
+
+\section{Lookup-table control}
+\label{app:tabular}
+
+We ran every arm on a lookup-table policy, the setting of the theory \cite{wei2026}: one independent row of logits per observable state, the same groups of 48, mask and reward, 2,000 groups, three seeds. On the single fork, standard and random-drop both went from 0.473 to 1.000 success and the masked arm ended at 0.553. Its dead-leaf row moved to ``turn back'' by elimination (0.05 to 1.00), because attempts that stop or stall at the dead leaf stay in the update and score below average. Every row that can only be reached after a backward move was bit-for-bit unchanged in all masked runs. On the tree (tested at depth 2) standard and random-drop went from 0.268 to 1.000 and the masked arm stayed at 0.270, with only 221 to 230 of 2,000 groups giving an update. So without shared weights the hypothesis holds exactly (Figure~\ref{fig:tabular}): the mask teaches the turn and nothing after it, and random-drop shows the loss is not due to less data. In the table the turn starts at 0.05, so there is something to eliminate; our language-model starts already turn (probability 1.00 on the tree; 97\% to 100\% of free attempts on the fork, with a forced-state probability of 0.80 to 0.84).
+
+\begin{figure}[ht]
+\centering
+\fig{0.6\linewidth}{fig_tabular}
+\caption{Lookup-table control. Success by arm on the single-fork and tree tasks, and the change in rows reached only after a backward move.}
+\label{fig:tabular}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\fig{0.6\linewidth}{fig_tree_depth}
+\caption{Tree task, standard GRPO. Success by evaluation depth for training on depth 1 only and on depths 1 and 2. Depth 3 is never trained.}
+\label{fig:treedepth}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\fig{0.8\linewidth}{fig_exp1_curves}
+\caption{Experiment 1, all four rows: unaided success, success after a dead end, share of attempts ending in STOP, and the share of attempts the mask keeps.}
+\label{fig:exp1full}
+\end{figure}
+
+\paragraph{Reproducibility.} \sloppy All new code is in new modules (\texttt{longrun.py}, \texttt{fast.py}, \texttt{fork\_start.py}, \texttt{tree.py}, \texttt{tree\_start.py}, \texttt{tree\_run.py}, \texttt{tabular.py}, \texttt{stopsplit.py}, \texttt{figures.py}, \texttt{figure\_first\_attempt.py}, \texttt{summary\_table.py}); the first attempt's sources are unchanged. Results are under \texttt{runs/runpod/} and \texttt{runs/tabular/}. The figures, the run table and the numbers in Tables~\ref{tab:exp1} and~\ref{tab:tree} regenerate from them.
+
+% ---------------------------------------------------------------------------------------------
+% SOURCES FOR EVERY NUMBER IN THE INTRODUCTION, METHODS, FIRST-ATTEMPT SECTION AND THE
+% LOOKUP-TABLE TEXT (Controls section and Appendix)
+% Introduction
+%   2.1 points: reports/GRPO strategy learning literature review.md, section 1.1
+%   3.8% -> 76.5%, 47.7% of backtracks: same file, section 1.3 and section 4 table
+%   four of ten seeds, Qwen3-4B: same file, one-page summary and section 4 table
+%   98-101%: paper/nested-search-results.tex
+% Methods
+%   depth 3, budget 14, reward 1{goal} - 0.01 moves, temperature 1.7, lr 3e-6, clip norm 1,
+%     48 attempts: paper/methods-results.tex; backtracking/longrun.py defaults
+%   128 graphs x 4 (fork), 64 graphs per depth (tree), 300 groups: backtracking/longrun.py,
+%     backtracking/tree_run.py argument defaults; project_outline.md Status log (design entries)
+%   tree move caps 8/15/30, neutral prompt text, depths 1,2 train / 3 test: project_outline.md
+%     Status log (tree design) and backtracking/tree_start.py
+%   lambda gate 0.7: project_outline.md section 2 rule 9; tree_start.py gate
+%   3,072 post-goal prompts: project_outline.md Status log, 09:12 UTC entry
+%   fast update cosines 0.9998; 0.998-0.9996; 0.9976-0.9991: /workspace fastcheck logs as
+%     recorded in project_outline.md Status log (08:47 UTC entry)
+%   seed 42 valid 0.506; seed-44 valid 0.95 -> 0.46 by group 75: project_outline.md Status log
+%     (09:36 UTC entry) and runs on the pod (exp1-pilot/standard-start44-seed42-lr1e-5-stopped-at-collapse)
+% First attempt
+%   769/6,144 = 12.52%; 79/2,048 = 3.86%; +8.66 [+7.16, +10.22]; 10.04% vs 74.90%;
+%     0.51 points; 98%-101%; +0.03 [-0.08, +0.13]: paper/nested-search-results.tex
+%     (also runs/letter-baseline/summary.json)
+%   prompt-only cohort 0.39 to 0.63: runs/permutation-test/results/summary.json
+%     (policies.prompt_*.suites.post_goal.backward_interior.lambda.class)
+%   lambda -0.02 to +0.03: paper/methods-results.tex (Limits paragraph); paper/permutation-tables.tex
+%   lambda 0.006 [0.001, 0.010] for the old start: runs/debiased-start/results/summary.json
+%     (reference.lambda_post_goal_return)
+%   new starts 0.99 to 1.00: runs/runpod/fork-starts/canonical-seed{43,45}/metrics.jsonl (check at
+%     step 960: 0.997, 0.991) and the step-0 permutation event of
+%     runs/runpod/exp1-pilot/standard-start44-seed42-lr3e-6/metrics.jsonl (1.000)
+%   12 groups of 48: paper/methods-results.tex
+% Lookup table
+%   0.473 -> 1.000 / 0.553; 0.268 -> 1.000 / 0.270; 221-230 of 2,000 active groups (runs/tabular/tree-masked/metrics.jsonl); random reward
+%     0.469 and 0.212; 2,000 groups; seeds 42-44: paper/figures/table_runs.md
+%   0.05 -> 1.00 turn; bit-for-bit unchanged rows; seeds near-identical:
+%     project_outline.md Status log, 07:25 UTC entry; runs/tabular/*/summary.json
+%     (post_backward_identical, p_backward_at_dead 0.05 in config.json)
+% ---------------------------------------------------------------------------------------------
+\end{document}

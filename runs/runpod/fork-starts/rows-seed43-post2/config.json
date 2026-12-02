@@ -1,0 +1,26 @@
+{
+  "command": "run",
+  "seed": 43,
+  "arm": "canonical",
+  "output": "runs/runpod/fork-starts/rows-seed43-post2",
+  "steps": 1280,
+  "save_at": [
+    960,
+    1280
+  ],
+  "permutation_suites": "post_goal",
+  "dead_stop_every": 1,
+  "dead_stop_offset": 1,
+  "post_turn_every": 2,
+  "post_turn_offset": 1,
+  "manifest": "runs/debiased-start/manifest.json",
+  "permutation": "runs/permutation-test/manifest.json",
+  "sft": {
+    "sft_graphs": 256,
+    "batch_size": 4,
+    "forward_weight": 2,
+    "early_stop_every": 8
+  },
+  "torch_version": "2.8.0+cu128",
+  "gpu": "NVIDIA A100-SXM4-80GB"
+}
