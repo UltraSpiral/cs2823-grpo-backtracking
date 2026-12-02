@@ -2,30 +2,98 @@
 
 CS 2823r project by Marc Walden and Shlok Dholakia.
 
-- [Paper](paper/methods-results.pdf) and [original proposal](final_proposal.pdf)
-- [Technical critique and point-by-point response](Project_Critique.md)
+- [Paper](paper/methods-results.pdf) and [original proposal](docs/proposal.pdf)
+- [Technical critique and point-by-point response](docs/project_critique.md)
+- [Mechanism critique](docs/mechanism_critique.md)
 - [Archived endpoint table](runs/direction-audit/archived-endpoints.csv)
 - [Seven-action audit](runs/direction-audit/results/paired.csv)
 - [Paired reward replication and fixed-batch controls](runs/reward-direction/results/summary.json)
 
 The saved results can be analyzed on CPU with Python 3.10 or newer, NumPy,
-and Matplotlib. The GPU scripts require a local model checkpoint and use
+and Matplotlib. The GPU experiments require a local model checkpoint and use
 the Kempner `verl` Conda environment. The GitHub copy includes saved
 trajectory records and evaluation scores. Checkpoint weights are stored on
 Kempner. Paths beginning with `lab-storage/` or `model-cache/` in the
 published manifests refer to cluster storage and should be resolved locally
 before rerunning inference or training.
 
-## Quick checks
+## Layout
+
+```
+backtracking/   Python package; run modules from the repository root with python -m backtracking.<module>
+  env.py          single-fork graphs, episodes, tasks, and group-relative advantages
+  nested.py       nested-fork geometry and the matched histories
+  policy.py       Qwen action policy, rollouts, format SFT, and the clipped GRPO update
+  returns.py      exact forced-return trees and STOP substitution
+  common.py       JSON output and file hashing
+  pilot.py        core grid: SFT starts, matched SFT ablation, GRPO pilot, prompt-only scout   (GPU)
+  followups.py    forced-return and free-search scoring, alignment, tabular control             (GPU)
+  review.py       dose-matched and tied-failure comparisons, repeated SFT pairs, and their report
+  audit.py        seven-action audit and its report
+  reward.py       tied-failure reward comparison, crossed schedules, and their reports
+  nested_search.py  nested-fork histories: freeze, score, report, tables
+  permutation.py  menu-permutation test: freeze, check, score, report
+  paper_tables.py matched-grid summary, figure, critique and follow-up tables                    (CPU)
+  letters.py      letter-position baseline                                                       (CPU)
+  critique_checks.py  numbers cited in docs/mechanism_critique.md                                (CPU)
+  checks.py       deterministic simulator, masking, and optimizer checks                         (CPU)
+jobs/           Slurm scripts: gpu.sh runs any module command; grpo_pair.sh and followups.sh are pipelines
+paper/          manuscript sources; *-tables.tex files are generated
+runs/           saved manifests, configs, trajectories, scores, and summaries
+docs/           proposal, critiques, and the original handoff
+```
+
+Each experiment module freezes a manifest with the SHA-256 of its code and
+checkpoints before a GPU run, and its `run` command refuses to start if either
+has changed. The archived manifests under `runs/` hash the flat scripts that
+produced them, before the code moved into this package. To rerun one of those
+jobs exactly, check out commit `a804678` and follow that commit's README.
+
+GPU commands are submitted through `jobs/gpu.sh`, which defaults to the
+`kempner_requeue` partition with `--requeue`. A literal `{index}` in any option
+becomes the array task ID:
 
 ```bash
-python graph_checks.py
-python graph_stop.py --self-test
+sbatch --array=0-13 --output=runs/permutation-test/logs/%x-%A_%a.out jobs/gpu.sh \
+  permutation run --manifest runs/permutation-test/manifest.json --index {index} \
+  --output runs/permutation-test/results
 ```
+
+## Reproduce the analyses (CPU)
+
+Every saved summary and generated table regenerates from the saved records
+with the commands below, run from the repository root. They need neither a GPU
+nor model weights; `paper_tables rebuild` and `checks optimizer` also need torch.
+
+```bash
+python -m backtracking.checks                     # simulator, masking, tabular, and optimizer checks
+python -m backtracking.returns --self-test
+python -m backtracking.paper_tables rebuild
+python -m backtracking.paper_tables export --summary runs/matched-protocol-rebuilt.json
+python -m backtracking.paper_tables critique --rebuild-archive
+python -m backtracking.paper_tables supplement --tex-output paper/unforced-table.tex
+python -m backtracking.review report --manifest runs/review-experiments/manifest.json --root runs/review-experiments/results
+python -m backtracking.review sft-report --manifest runs/review-experiments/sft-manifest.json --root runs/review-experiments/sft
+python -m backtracking.audit report runs/direction-audit/results
+python -m backtracking.reward reward-report runs/reward-direction/results runs/reward-direction/manifest.json
+python -m backtracking.reward schedule-report runs/schedule-replication/manifest.json runs/schedule-replication/results
+python -m backtracking.nested_search check
+python -m backtracking.nested_search report runs/nested-search/manifest.json runs/nested-search/results
+python -m backtracking.nested_search tables runs/nested-search/results/summary.json paper/nested-search-tables.tex
+python -m backtracking.letters
+python -m backtracking.permutation report --manifest runs/permutation-test/manifest.json \
+  --root runs/permutation-test/results --tex paper/permutation-tables.tex
+python -m backtracking.critique_checks
+```
+
+Compile `paper/methods-results.tex` and `paper/critical-review.tex` from the
+repository root with pdflatex so LaTeX can resolve the figure and included
+sections.
 
 ## Experiment setup
 
-The GPU entry point for the original pilot is `graph_job.sh`.
+The original pilot runs with `jobs/gpu.sh pilot train <mode> ...`; `jobs/grpo_pair.sh` runs
+a standard and masked pair with its evaluations.
 
 The pilot uses two branches, three diamond segments per branch, two parallel
 edges per segment, and a budget of 14 action attempts. A seed independently
@@ -77,9 +145,9 @@ sampled evaluations, and exact-return trees with the project's Python
 environment. These commands need neither a GPU nor model weights.
 
 ```bash
-python graph_core_report.py
-python graph_report.py --summary runs/matched-protocol-rebuilt.json
-python graph_critique_tables.py --rebuild-archive --core runs/matched-protocol-rebuilt.json
+python -m backtracking.paper_tables rebuild
+python -m backtracking.paper_tables export --summary runs/matched-protocol-rebuilt.json
+python -m backtracking.paper_tables critique --rebuild-archive --core runs/matched-protocol-rebuilt.json
 ```
 
 The rebuilt JSON preserves the checkpoint paths recorded in the evaluation
@@ -96,7 +164,7 @@ the existing filters and advantage calculation to saved masked rollouts.
 It measures which groups would contribute under those filters on the
 recorded data.
 
-Run the production optimizer checks on CPU with `python graph_optimizer_checks.py`.
+Run the production optimizer checks on CPU with `python -m backtracking.checks optimizer`.
 They compare the on-policy gradient against the trajectory-normalized
 log-likelihood gradient and verify that changing a discarded rollout's
 reward leaves the masked gradient and AdamW state unchanged. The same
@@ -112,9 +180,9 @@ The checkpoint configs identify the source policy and graph suite for each evalu
 Regenerate the validated follow-up summary and the manuscript table
 from the project root with:
 
-~~~bash
-python graph_supplement_report.py --tex-output paper/unforced-table.tex
-~~~
+```bash
+python -m backtracking.paper_tables supplement --tex-output paper/unforced-table.tex
+```
 
 Compile `paper/methods-results.tex` and `paper/critical-review.tex` from the
 project root so LaTeX can resolve the figure and included sections.
@@ -153,7 +221,7 @@ New SFT manifests name the starting-policy on-minus-off contrast as primary,
 with the post-GRPO gap and difference in GRPO changes as secondary contrasts.
 The archived manifest contains an inherited dose-comparison label. Its
 summary can be regenerated with the command below. To rerun the historical
-training in an isolated checkout, restore `graph_sft_repeat.py` from
+training, check out commit `a804678` and restore `graph_sft_repeat.py` from
 `runs/review-experiments/sft/frozen-source/` there so its source hash matches
 the archived manifest.
 
@@ -161,9 +229,9 @@ Regenerate the summary and per-seed table from the saved trajectories and
 per-graph scores with:
 
 ```bash
-python graph_confirm_report.py --manifest runs/review-experiments/manifest.json \
+python -m backtracking.review report --manifest runs/review-experiments/manifest.json \
   --root runs/review-experiments/results
-python graph_sft_repeat.py report --manifest runs/review-experiments/sft-manifest.json \
+python -m backtracking.review sft-report --manifest runs/review-experiments/sft-manifest.json \
   --root runs/review-experiments/sft
 ```
 
@@ -186,7 +254,7 @@ averages over all orders of substituting these components. It uses the
 saved core checkpoints and checks their original exact-return scores.
 
 ```bash
-python graph_direction_report.py runs/direction-audit/results
+python -m backtracking.audit report runs/direction-audit/results
 ```
 
 ## Critique revisions
@@ -195,7 +263,7 @@ Rebuild the archived endpoint CSV and the manuscript tables from the
 saved core summaries and frozen per-graph records:
 
 ```bash
-python graph_critique_tables.py --rebuild-archive
+python -m backtracking.paper_tables critique --rebuild-archive
 ```
 
 The fresh reward comparison in `runs/reward-direction/` pairs original
@@ -207,7 +275,7 @@ advantages, the no-step and decay-only comparisons, and all seven
 evaluation logits for each policy.
 
 ```bash
-python graph_reward_direction_report.py runs/reward-direction/results \
+python -m backtracking.reward reward-report runs/reward-direction/results \
   runs/reward-direction/manifest.json
 ```
 
@@ -224,7 +292,7 @@ assignments and both scripted approaches. The primary endpoint is the
 matched-prefix probability of a backward move conditional on legal action.
 
 ```bash
-python graph_schedule_replication_report.py runs/schedule-replication/manifest.json \
+python -m backtracking.reward schedule-report runs/schedule-replication/manifest.json \
   runs/schedule-replication/results
 ```
 
@@ -251,12 +319,12 @@ states and the sampled action strings. The report replays those strings
 in the simulator, reconstructs the outcomes, and estimates paired
 uncertainty across graphs for each saved training seed.
 
-~~~bash
-python graph_nested_report.py check
-python graph_nested_report.py report runs/nested-search/smoke.json runs/nested-search/smoke
-python graph_nested_report.py report runs/nested-search/manifest.json runs/nested-search/results
-python graph_nested_paper.py runs/nested-search/results/summary.json paper/nested-search-tables.tex
-~~~
+```bash
+python -m backtracking.nested_search check
+python -m backtracking.nested_search report runs/nested-search/smoke.json runs/nested-search/smoke
+python -m backtracking.nested_search report runs/nested-search/manifest.json runs/nested-search/results
+python -m backtracking.nested_search tables runs/nested-search/results/summary.json paper/nested-search-tables.tex
+```
 
 Use the project Python environment on Kempner. The job record at
 runs/nested-search/jobs.txt lists Slurm IDs and log paths. The manuscript
@@ -265,7 +333,7 @@ and the literature review build from the project root with pdflatex.
 ## Letter-position baseline
 
 Menu letters name positions in each graph's edge list, so a policy can
-prefer some letter positions whatever the menu says. `graph_letter_baseline.py`
+prefer some letter positions whatever the menu says. `backtracking/letters.py`
 compares the direction, first-turn, and nested-recovery measures with that
 possibility, using only saved logits and action strings. It runs on CPU in
 about a minute with Python 3.10+ and NumPy and never loads a model.
@@ -285,7 +353,7 @@ pool, reads its readiness check, and summarizes the tabular control. It checks
 its recomputed values against the archived summaries and fails on any mismatch.
 
 ```bash
-python graph_letter_baseline.py
+python -m backtracking.letters
 ```
 
 The script writes `runs/letter-baseline/summary.json` and the generated table
@@ -293,11 +361,11 @@ macros in `paper/letter-baseline-tables.tex`. The prose appendix is
 `paper/letter-baseline-results.tex`. Repeated runs are byte-identical. The
 walker numbers use 200 simulations per layout and history, with common random
 numbers, so they differ slightly from the 40-run figures in
-`Mechanism_Critique.md`.
+`docs/mechanism_critique.md`.
 
 ## Menu-permutation test
 
-`graph_permutation_eval.py` tests directly whether a saved policy follows menu
+`backtracking/permutation.py` tests directly whether a saved policy follows menu
 content or letter positions. Each state is rebuilt on a copy of its graph whose
 edge list is reordered (reversed, and two seeded shuffles). This reassigns the
 letters at every node and throughout the history, while the topology, node
@@ -317,11 +385,12 @@ states the retracing start was trained on. The 14 core checkpoints are scored;
 the reward and schedule policies were trained in memory and not saved.
 
 ```bash
-python graph_permutation_eval.py freeze                       # CPU, writes runs/permutation-test/manifest.json
-python graph_permutation_eval.py check --manifest runs/permutation-test/manifest.json
-sbatch --array=0-13 --output=runs/permutation-test/logs/%x-%A_%a.out \
-  graph_permutation_job.sh runs/permutation-test/manifest.json runs/permutation-test/results
-python graph_permutation_eval.py report --manifest runs/permutation-test/manifest.json \
+python -m backtracking.permutation freeze             # CPU, writes runs/permutation-test/manifest.json
+python -m backtracking.permutation check --manifest runs/permutation-test/manifest.json
+sbatch --array=0-13 --output=runs/permutation-test/logs/%x-%A_%a.out jobs/gpu.sh \
+  permutation run --manifest runs/permutation-test/manifest.json --index {index} \
+  --output runs/permutation-test/results
+python -m backtracking.permutation report --manifest runs/permutation-test/manifest.json \
   --root runs/permutation-test/results --tex paper/permutation-tables.tex
 ```
 
