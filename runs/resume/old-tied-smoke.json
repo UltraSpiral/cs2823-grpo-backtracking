@@ -1,0 +1,158 @@
+{
+  "smoke": true,
+  "name": "old-tied",
+  "starts": [
+    {
+      "label": "smoke-canonical-seed44-step1920-original",
+      "checkpoint": {
+        "path": "lab-storage/rl-checkpoints/cs2823_final/runs/debiased-start/full/canonical-seed44/step-1920",
+        "files_sha256": {
+          "model.safetensors": "aea355a2d82cf6ef3f89a9e0700de3f3b2ca466b847e86a226528b37de917b85",
+          "config.json": "a843dcdcbe2fceedcdca90153276f6e85741ccd195c785d5ca3c8405484b6031",
+          "tokenizer.json": "5eee858c5123a4279c3e1f7b81247343f356ac767940b2692a928ad929543214",
+          "tokenizer_config.json": "a5dae0102f342a3b6bc2a4d03f430ed83666dcab8879c9ee44c08a3d9095132d"
+        }
+      },
+      "source_label": "smoke-canonical-seed44-step1920",
+      "reward": "original"
+    },
+    {
+      "label": "smoke-canonical-seed44-step1920-tied",
+      "checkpoint": {
+        "path": "lab-storage/rl-checkpoints/cs2823_final/runs/debiased-start/full/canonical-seed44/step-1920",
+        "files_sha256": {
+          "model.safetensors": "aea355a2d82cf6ef3f89a9e0700de3f3b2ca466b847e86a226528b37de917b85",
+          "config.json": "a843dcdcbe2fceedcdca90153276f6e85741ccd195c785d5ca3c8405484b6031",
+          "tokenizer.json": "5eee858c5123a4279c3e1f7b81247343f356ac767940b2692a928ad929543214",
+          "tokenizer_config.json": "a5dae0102f342a3b6bc2a4d03f430ed83666dcab8879c9ee44c08a3d9095132d"
+        }
+      },
+      "source_label": "smoke-canonical-seed44-step1920",
+      "reward": "tied"
+    }
+  ],
+  "starts_source": null,
+  "starts_sha256": null,
+  "tasks": [
+    {
+      "label": "smoke-canonical-seed44-step1920-original-standard-42",
+      "start": "smoke-canonical-seed44-step1920-original",
+      "arm": "standard",
+      "seed": 42
+    },
+    {
+      "label": "smoke-canonical-seed44-step1920-original-masked-42",
+      "start": "smoke-canonical-seed44-step1920-original",
+      "arm": "masked",
+      "seed": 42
+    },
+    {
+      "label": "smoke-canonical-seed44-step1920-tied-standard-42",
+      "start": "smoke-canonical-seed44-step1920-tied",
+      "arm": "standard",
+      "seed": 42
+    },
+    {
+      "label": "smoke-canonical-seed44-step1920-tied-masked-42",
+      "start": "smoke-canonical-seed44-step1920-tied",
+      "arm": "masked",
+      "seed": 42
+    }
+  ],
+  "grpo": {
+    "groups": 4,
+    "eval_at": [
+      0,
+      4
+    ],
+    "rollouts": 8,
+    "temperature": 1.7,
+    "learning_rate": 3e-06,
+    "batch_size": 4,
+    "move_cost": 0.01,
+    "kl": 0,
+    "clip": [
+      0.8,
+      1.2
+    ],
+    "group_seeds": "1000 * seed + group, as pilot.train",
+    "torch_seed": "seed, as pilot.train",
+    "masked": "env.advantages(masked=True): drop any trajectory with a backward move before statistics",
+    "reward": {
+      "original": "goal bonus 1 minus 0.01 per executed move, for successes and failures (env.Episode.reward)",
+      "tied": "successes as original; every failure scores 0 (env.advantages(tie_failures=True))"
+    }
+  },
+  "evaluation": {
+    "audit_suite": {
+      "depth": 3,
+      "budget": 14,
+      "seeds": [
+        4700000,
+        4700001,
+        4700002,
+        4700003,
+        4700004,
+        4700005,
+        4700006,
+        4700007
+      ],
+      "replicates": 32,
+      "sampling_seed": 924245
+    },
+    "audit_batch_size": 24,
+    "audit_graph_batch": 8,
+    "permutation_manifest": "runs/permutation-test/smoke.json",
+    "permutation_manifest_sha256": "c73ae4d86da74f0afabb480060e5b51224990e22b373216c1036bf804ee0cbb2",
+    "permutation_suites": [
+      "audit",
+      "post_goal"
+    ],
+    "nested_manifest": "runs/nested-search/manifest.json",
+    "nested_manifest_sha256": "18b982e17b346a27a11cfb757f2e26138c213dbe5ff54d58ab15641ac5fd1937",
+    "nested_layouts": 4,
+    "nested_replicates": 2
+  },
+  "fork_probe": {
+    "seeds": [
+      5300000,
+      5300007
+    ],
+    "temperatures": [
+      1.0,
+      1.7
+    ],
+    "role": "secondary"
+  },
+  "primary": {
+    "metric": "post_turn_backward_given_legal",
+    "states": "post-turn states of the seven-action audit (prefix non-empty)",
+    "contrast": "group 192 minus group 0, averaged over GRPO seeds; 95% interval resamples the 128 layouts",
+    "positive_control": "standard change >= +0.05 with interval above 0",
+    "transfer": "masked interval above 0",
+    "no_meaningful_transfer": "masked upper bound below 0.25 x standard change",
+    "otherwise": "inconclusive; without the positive control, masked is inconclusive"
+  },
+  "bootstrap": {
+    "seed": 2120501,
+    "draws": 10000
+  },
+  "archive": "lab-storage/rl-checkpoints/cs2823_final/runs/resume-grid/old-tied/smoke",
+  "source_sha256": {
+    "backtracking/env.py": "13a14f195c18d30a8921a90a42be63cfb5a3e3c9577f312bebd823733cc85657",
+    "backtracking/policy.py": "1df316eba4a8240e68d597a6b5a7c5d1f060e10c6121da815b45ad988c6cc62c",
+    "backtracking/pilot.py": "79cf80fab576bde11f0f6b474a0bf4df26a9506cab1ed579ca5219b252bb0bcd",
+    "backtracking/followups.py": "b96bfa634d20ecdd5464482cbed1a1dcfa10748634c625a7c72b473aae9377de",
+    "backtracking/returns.py": "8e20ac838ae973da6e34cc8b9673d52114c3848c069f6697ad6ab290f560eab7",
+    "backtracking/nested.py": "b07e7e5e3de693b0f55f7a228ca4ebcf7bf7bbaf2335c0aa43aac266e7a846b3",
+    "backtracking/nested_search.py": "9d78c8019ba827466f35272686d2d013d25e5fffcfec04e9a6dddc2951bb38dd",
+    "backtracking/audit.py": "7d526811821fb5c547eec9cc6e6aa141d18aa06d2389fbc130fa0672e114c78a",
+    "backtracking/permutation.py": "7a53e485eb2a00fe50713997b784d58485c12f889c447c271fbf38effd5b41ec",
+    "backtracking/common.py": "da9d83e7f97177ebf138c8aa74a8099d40874f1ae46562d5b87c1eb8ebbd7f23",
+    "backtracking/debiased.py": "3d9793915b42ca37e488788f8416812462d31ec47ddd4162c1a02704d85014e9",
+    "backtracking/transfer.py": "01fd79ecc42805bfc63c5f8acb11a21a7d05cc872166c2e7e2cec818a887ed80",
+    "jobs/gpu.sh": "d055fd75831703efc2aff587d81147e5508a10eac6b4abc3f1774cf5016c469d",
+    "backtracking/starts.py": "8a742e5fbc79af38abe73e04c03b40191765a22db5be5fca7dbf6c9070751916",
+    "backtracking/resume.py": "858faf59b589e236536c8430596f235cc224f0ab1d2bc800d9e55cb53ccbdf8e"
+  }
+}
