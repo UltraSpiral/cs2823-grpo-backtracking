@@ -1,6 +1,7 @@
 \documentclass[10pt]{article}
 \usepackage[margin=0.9in]{geometry}
-\usepackage{amsmath,booktabs,graphicx,hyperref}
+\usepackage{amsmath,booktabs,graphicx,xcolor,hyperref}
+\newcommand{\pending}[1]{{\color{red!70!black}\itshape [Pending: #1]}}
 \hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5pt}
@@ -24,7 +25,12 @@ Learning to recover from a mistake involves deciding to turn back, choosing wher
 
 We test this by discarding every trajectory that contains an executed backward move before computing group reward statistics or updating the policy. The single-fork experiment separates the decision to turn back from the ability to continue a retreat. The two-fork experiment holds the current junction fixed and varies which branch has already failed. It tests whether the policy uses that earlier evidence to choose between turning into an untried branch and backing up farther. We also measure whether the policy reaches the goal when it chooses every move from the dead end. Measuring the choice and the full outcome separately is important when a model can solve a task in more than one way \cite{pang2026}. The exclusion applies to the GRPO updates. The starting policies use a pretrained model, and some also receive supervised practice on the action format.
 
-The study has three parts. Sections~\ref{sec:core} and~\ref{sec:nested} test masked GRPO from the original supervised starts. Masked updates raised recovery, mostly by reducing STOP. Appendix~\ref{sec:letter-baseline} shows that those starts chose among legal edges by letter position, so they could not show whether masking changes the direction a policy takes after a dead end. Section~\ref{sec:label-reading} traces that habit to supervised training. Every run passes through a letter-position phase, a readiness check based on validity and success cannot detect it, and a menu-permutation test can. Section~\ref{sec:transfer} repeats the test from starts that pass the permutation test, with standard GRPO as a positive control. From the start where the control worked in every seed, standard updates raised the probability of continuing a retreat after DEAD by 66 points, and masked updates left it unchanged. Follow-ups that score every failure alike and train a start that resumes at the untried branch give the same answer in all six comparisons whose control passed.
+The study has three parts. Part~I (Sections~\ref{sec:core}--\ref{sec:part1-limits}) tests masked GRPO from the original supervised starts. Masked updates raised recovery, but mostly by reducing STOP, and the starts chose among legal edges by letter position, so they could not show whether masking changes the direction of a retreat. Part~II (Section~\ref{sec:label-reading}) traces that habit to supervised training and selects starts that read the direction labels. Part~III (Sections~\ref{sec:transfer}--\ref{sec:scale}) runs the transfer test from those starts, with standard GRPO as a positive control and decision rules fixed before each run. Our findings are:
+\begin{itemize}
+\item Masked updates change behavior on histories they never train on, but in the first attempt the change was in stopping: reduced STOP accounts for 98--101\% of the recovery gain on two-fork graphs.
+\item Supervised format training passes through a phase in which the policy chooses by letter position. A readiness check based on validity and success cannot detect it; a menu-permutation test can, and we use it to select starting policies.
+\item From label-reading starts, in all six comparisons whose positive control passed, standard GRPO raised the probability of continuing a retreat after a dead end by 14 to 66 points, and masked GRPO changed it by $-7.5$ to $+0.0$ points. Standard GRPO learned recovery only when some rollouts already succeeded after a retreat. \pending{1.5B replication.}
+\end{itemize}
 
 \section{Methods}
 
@@ -61,7 +67,8 @@ The first term measures the effect of changing the conditional choices at baseli
 \paragraph{Uncertainty and controls.}
 We pair outcomes within graph and resample graphs 10,000 times for each trained checkpoint. These intervals condition on the trained seed and starting checkpoint. We report individual training seeds alongside their descriptive means. Depth 3 is the in-distribution behavioral comparison and depth 6 is the stress test. The larger held-out suite and STOP diagnostic followed the initial pilot. We also ran a lookup-table policy with independent logits per graph, observable state, and history flag for whether a backward move had occurred. It uses the same group masking and reward calculation, with one tabular policy-gradient step per contributing group. We evaluate it on training graphs to check whether the post-turn states can change when they occur in training. The table is keyed by the full observation, including the remaining attempts, so an update changes a state's logits only when that exact observation recurs.
 
-\section{Core results}
+\part{First Attempt}
+\section{Single-Fork Returns from the Original Starts}
 \label{sec:core}
 Table~\ref{tab:core-endpoints} puts the original canonical trace score beside the first-turn, local two-edge, and exact-return outcomes. Figure~\ref{fig:effects} shows per-seed comparisons and their paired graph intervals at both depths. The accompanying per-seed table reports absolute starting and final levels.
 
@@ -91,28 +98,34 @@ Four prespecified individual masked optimizer steps increased exact return by 0.
 
 \input{paper/nested-search-methods.tex}
 \input{paper/nested-search-results.tex}
+\input{paper/part1-limits.tex}
+
+\part{Diagnosis}
 \input{paper/label-reading.tex}
+
+\part{Transfer Test}
 \input{paper/transfer-results.tex}
+\input{paper/scale-results.tex}
+
 
 \section{Conclusion}
-Masked GRPO changes behavior on histories that contain moves it never trains on, but in this task it did not change the behavior the hypothesis concerns. From the original supervised starts, masked updates raised recovery from common dead ends on two-fork graphs, and reduced stopping accounted for nearly all of the gain. Those starts chose among legal edges by letter position, so the first experiments could not show whether masking changes the direction chosen after DEAD. The cause was too little supervised training, not the earlier-letter target rule. Training passes through a letter-position phase before it reads the menu, and a readiness check based on validity and success cannot see the difference. A menu-permutation test can, and we used it to select new starts. From those starts the transfer test gave a clear answer where its positive control worked. Standard GRPO taught one start to recover in every seed, and the recovery carried over to the two-fork graphs. Masked GRPO left the same start's behavior after DEAD unchanged within 1.5 points. The control failed on the other starts because their supervised retraces ended with STOP at the fork, so their retreats almost never succeeded. Scoring every failure alike rescued the control on one of them, and a start trained to resume at the untried branch learned recovery in every seed. Across all six comparisons whose control passed, masked GRPO changed the probability of continuing a retreat after DEAD by $-7.5$ to $+0.0$ points. In this setting, updates that exclude backward moves improved outcomes by changing decisions made before any retreat, chiefly stopping. They did not teach the retreat.
+Masked GRPO changes behavior on histories that contain moves it never trains on, but in this task it did not change the behavior the hypothesis concerns. From the original supervised starts, masked updates raised recovery from common dead ends on two-fork graphs, and reduced stopping accounted for nearly all of the gain. Those starts chose among legal edges by letter position, a habit that supervised training passes through before it reads the menu and that a readiness check based on validity and success cannot see. From starts selected with a menu-permutation test, the transfer test gave a consistent answer wherever its positive control worked. Standard GRPO taught recovery and generalized it to two-fork graphs, while masked GRPO left the probability of continuing a retreat after DEAD unchanged or slightly lower in all six comparisons, across three starts, two supervised recipes, and two rewards. \pending{1.5B result.} In this setting, updates that exclude backward moves improved outcomes by changing decisions made before any retreat, chiefly stopping. They did not teach the retreat.
 
-\paragraph{Limits of the transfer test.}
-The transfer test used one model size, one graph family, and training at depth 3. Its six passed comparisons come from three starts, and only one of them used the resume recipe. That recipe's label-reading checkpoints continued a retreat after DEAD either almost always or almost never, and 1 of 42 fell inside the range the start rule required. The positive control depended on the start: standard GRPO learned recovery only where rollouts sometimes reached the goal after a retreat, and scoring failures alike helped only where the start ever took the untried branch. The rollout classification that identified this was planned after the first grid, though the follow-ups were frozen before they ran. GPU nondeterminism moved the timing of the letter-position phase between reruns, so starts should be selected by a test of the trained behavior rather than by a step count. A larger model might share more structure between decisions before and after the turn than this one does.
+Three lessons apply beyond this task. First, a recovery gain should be split into its components before it is attributed to better recovery; here a fixed-STOP substitution and a label-blind walker removed nearly all of it. Second, a starting policy should be checked for the behavior a test depends on, not only for competence; the permutation test found a letter habit that validity and success missed. Third, a positive control needs rollouts in which the target behavior sometimes succeeds. Standard GRPO learned recovery only from starts that sometimes took the untried branch after a retreat, and a reward that scores every failure alike helped only when that probability was above zero.
 
-\paragraph{Direction evidence from the original starts.}
-The original retracing policies did not follow the direction labels after DEAD, although the audit prompt instructs them to. In the seven-action audit their backward choices stayed within 0.9 pp of their letter-only predictions, and a fixed letter preference explained at least 96.5\% of the across-state variance. The supervised targets match the form of these habits. Wherever a move used a pair of parallel edges, its target was the earlier letter, so the targets had nearly the same letter pattern before and after GOAL. Every retrace ended with STOP at the fork, and the start stopped on 37--38\% of steps at forks in the nested search. The readiness check accepted the start with 24.2\% of forced returns completed. The letter-only model predicts 22.3\% for the same policy on the audit layouts, so the check could not distinguish following the labels from ignoring them. Rescoring every saved checkpoint after reordering the graph's edge list, which reassigns the letters, confirmed this directly. The retracing policies' probabilities moved with the letters in every suite ($\lambda$ from $-0.02$ to $+0.03$, where 1 means following the menu and 0 following letter position). That held even on post-GOAL return states like those in their supervised training (Appendix~\ref{sec:letter-baseline}). Those starts therefore could not tell whether masked GRPO improves the choice of direction on histories it never trains on; they show that masked updates change stopping and letter habits at those states. Sections~\ref{sec:label-reading} and~\ref{sec:transfer} supply a test of direction from starts that pass the permutation test in their trained context. The prompt-only policies did respond to the menu content ($\lambda$ from 0.36 to 0.63), but they favored forward edges, and masking strengthened that preference in two of three seeds.
+\paragraph{Limitations.}
+The 0.5B results come from one model, one graph family, and training at depth 3, and the nested test uses one two-fork topology. The six passed transfer comparisons come from three starts, and only one start came from the resume recipe: that recipe's label-reading checkpoints continued a retreat after DEAD either almost always or almost never, and 1 of 42 fell inside the range the start rule required. The rollout classification that explained the varying positive control was planned after the first transfer grid, although the follow-ups were frozen before they ran. GPU nondeterminism moved the timing of the letter-position phase between reruns of a seed, so starts should be selected by a test of the trained behavior rather than by a step count. \pending{1.5B scope and any differences from 0.5B.}
 
 \paragraph{Reproducibility.}
-The project archive includes the frozen evaluation manifest, checkpoint fingerprints, all seven action scores on the matched histories, and the sampled action strings. The report regenerates the counts by replaying the strings in the simulator. The README gives the commands to reproduce the tables from these files.
+Every study has a manifest, frozen before its GPU runs, that records the SHA-256 of its code, configuration, and starting checkpoints; each run command refuses to start if any of them has changed. The repository includes the manifests, configurations, training trajectories, evaluation scores, and summaries for every run, and generated scripts rebuild every table and figure from them. The README lists the commands for each study. Checkpoint weights are archived on the cluster with their hashes.
 
 \clearpage
 \appendix
+\input{paper/letter-baseline-results.tex}
+\input{paper/critique-response.tex}
 \IfFileExists{paper/follow-up-results.tex}{\input{paper/follow-up-results.tex}}{}
 \IfFileExists{paper/review-experiment-results.tex}{\input{paper/review-experiments.tex}}{}
-\input{paper/critique-response.tex}
 \IfFileExists{paper/reward-direction-results.tex}{\input{paper/reward-direction-results.tex}}{}
-\input{paper/letter-baseline-results.tex}
 
 \begin{thebibliography}{9}
 \bibitem{wei2026} Stanley Wei and Juno Kim. Provable Benefits of RLVR over SFT for Reasoning Models: Learning to Backtrack Efficiently. ICML, 2026. \url{https://proceedings.mlr.press/v306/wei26o.html}

@@ -16,6 +16,16 @@ Can GRPO improve backtracking when every rollout containing a backward move is d
      The tied reward rescued the control on one start. Only 1 of 18 resume SFT seeds met the start rule.
    - **Result.** In all 6 comparisons whose control passed, masked GRPO changed the endpoint by −7.5 to +0.0 pp; standard GRPO raised it by 14 to 66 pp. All verdicts: no meaningful transfer (`paper/followup-tables.tex`).
 
+## Paper (tidied 2026-12-02)
+`paper/methods-results.pdf`, 28 pages, structured as:
+- **Part I, First Attempt (§3–5):** single-fork returns, two-fork nested search, and a new §5 "Why the First Attempt Could Not Test Direction".
+- **Part II, Diagnosis (§6):** the letter-position phase and the permutation gate.
+- **Part III, Transfer Test (§7–9):** §7 transfer test; §8 follow-ups (fork probe, tied reward, resume starts); §9 the 1.5B replication.
+- **Conclusion (§10)** with lessons, limitations, and reproducibility.
+- **Appendices:** letter-position baseline first.
+
+1.5B results are marked in red as `[Pending: ...]` in the abstract, introduction, §9, and conclusion (macro `\pending` in `methods-results.tex`).
+
 ## In progress: 1.5B replication (`backtracking/scale.py`)
 The paper's main remaining limit is model size. The replication repeats the start study and the transfer grid with Qwen2.5-1.5B base (already in lab storage, revision `8faed761`, weights hash verified), changing nothing but the model.
 - **Manifests.** Each is a copy of its 0.5B counterpart with only the model, seeds, starts, tasks, archive, and code hashes replaced. `scale check` asserts that every other key is identical (this passes on the smoke manifests).
@@ -33,6 +43,7 @@ The paper's main remaining limit is model size. The replication repeats the star
   - Untrained 1.5B base: 89% valid moves, 25% free success.
 - [x] **Smoke run** of the start study (1 seed, 8 steps): completed end to end.
 - [ ] **Start study:** 12 SFT seeds, job `65627222`, running.
+  - Preliminary, first check only (step 40): 5 of 12 runs already partly or fully read the labels (λ 0.28–0.98). At 0.5B, every run had |λ| ≤ 0.05 at step 40.
 - [ ] **Selection.** The pre-registered rule (`starts select`) picks the first 3 qualifying seeds. Then the grid is frozen and checked, and the 36 runs are submitted with a 4 h limit (chained automatically in the working session).
 - [ ] **Report** with `resume report-grid`. Add a "Does it hold at 1.5B?" subsection to Part 3; update the abstract and conclusion.
 

@@ -1,0 +1,16 @@
+\section{Does the Result Hold at 1.5B?}
+\label{sec:scale}
+
+Every result above uses Qwen2.5-0.5B. A larger model might share more structure between the decisions before and after a turn, so that updates on retreat-free rollouts reach the behavior after one. We repeated the start study of Section~\ref{sec:label-reading} and the transfer grid of Sections~\ref{sec:transfer} and~\ref{sec:followups} with Qwen2.5-1.5B base \cite{qwen2025}, changing nothing but the model. \texttt{python -m backtracking.scale} builds and checks the manifests.
+
+\paragraph{Design.}
+Each 1.5B manifest is a copy of its 0.5B counterpart in which only the model, the SFT seeds, the starts, the task list, the checkpoint archive, and the code hashes differ; a check asserts that every other setting is identical. The two models share a tokenizer and chat template byte for byte, so every prompt is tokenized the same way. No hyperparameter was retuned. The supervised recipe is the retracing recipe of the original transfer test, which ends each retrace with STOP at the fork. Twelve SFT seeds (42--53) were frozen before any run, and the starts are the first three that qualify under the start rule of Section~\ref{sec:label-reading}, in seed order. From each start, standard and masked GRPO run for three seeds under the original and the tied-failure reward, with the evaluation, fork probe, primary endpoint, and decision rules of the 0.5B grids. A pilot on one H100 measured peak memory at 28.9~GB for supervised training and 40.5~GB for GRPO, so all runs use 80~GB GPUs.
+
+\paragraph{Starts.}
+\pending{Number of the twelve 1.5B SFT seeds that read the labels, when their letter-position phase ended compared with 0.5B, how many checkpoints met the start rule, and the three selected starts with their $\lambda$, backward-after-DEAD probability, and fork-probe probability of the untried branch.}
+
+\paragraph{Transfer.}
+\pending{For each start and reward: how many standard seeds learned recovery, the standard and masked changes in the primary endpoint with 95\% intervals, and the verdict under the fixed rules. A table in the format of Table~\ref{tab:followup}.}
+
+\paragraph{Interpretation.}
+\pending{Whether the 1.5B comparisons whose positive control passed agree with the 0.5B result (no meaningful transfer), and whether the positive control again depended on the start's behavior at the fork.}

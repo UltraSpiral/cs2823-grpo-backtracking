@@ -1,0 +1,15 @@
+\section{Why the First Attempt Could Not Test Direction}
+\label{sec:part1-limits}
+
+The single-fork and two-fork results show that masked updates change behavior on histories that contain moves they never train on. They do not show whether those updates change the direction a policy takes after a dead end, because the retracing start did not choose by direction. Appendix~\ref{sec:letter-baseline} gives the full analysis; this section summarizes it.
+
+\paragraph{The retracing policies chose by letter position.}
+The prompt tells the model to follow backward edges after DEAD, but the retracing policies did not. In the seven-action audit, every retracing policy chose backward edges among legal letters within 0.9 points of what its average letter preference alone predicts. At the nested fork, one fixed preference over the six letters explained at least 99.1\% of the across-state variance in each policy's probability of choosing the correct exit. A walker that sees only how many edges the current node has reproduced every nested goal rate within 0.51 points, and the change in its STOP rates accounted for 98--101\% of each masked policy's gain.
+
+\paragraph{A menu-permutation test confirms it directly.}
+We rescored every saved checkpoint after reordering each graph's edge list, which reassigns the letters while keeping the graph, the history, and the goal fixed. A policy that reads the menu keeps its choice of destination ($\lambda=1$); a policy that chooses by letter position keeps its choice of letter ($\lambda=0$). The retracing policies had $\lambda$ between $-0.02$ and $+0.03$ in every suite, including the post-GOAL return states their supervised training covered. The prompt-only policies did respond to the menu ($\lambda$ from 0.36 to 0.63), but they favored forward edges after DEAD, and masking strengthened that preference in two of three seeds.
+
+\paragraph{The readiness check could not see the difference.}
+The supervised targets match the form of these habits. Wherever a move used a pair of parallel edges, the target was the earlier letter, so the targets had nearly the same letter pattern before and after GOAL, and every retrace ended with STOP at the fork. The readiness check accepted the start with 24.2\% of forced returns completed; the letter-only model predicts 22.3\% for the same policy on the audit layouts. A check based on validity and success therefore could not separate following the labels from ignoring them.
+
+The first attempt thus shows that masked updates changed stopping and letter habits at states they never trained on. A test of whether they change the direction of a retreat needs a start that reads the labels where it was trained. Section~\ref{sec:label-reading} finds where the letter habit comes from and selects such starts, and Sections~\ref{sec:transfer}--\ref{sec:scale} run the test.

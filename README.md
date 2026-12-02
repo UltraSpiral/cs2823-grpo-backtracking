@@ -3,6 +3,7 @@
 CS 2823r project by Marc Walden and Shlok Dholakia.
 
 - [Paper](paper/methods-results.pdf) and [original proposal](docs/proposal.pdf)
+- [Project status and plan](STATUS.md)
 - [Technical critique and point-by-point response](docs/project_critique.md)
 - [Mechanism critique](docs/mechanism_critique.md)
 - [Archived endpoint table](runs/direction-audit/archived-endpoints.csv)
@@ -33,6 +34,12 @@ backtracking/   Python package; run modules from the repository root with python
   reward.py       tied-failure reward comparison, crossed schedules, and their reports
   nested_search.py  nested-fork histories: freeze, score, report, tables
   permutation.py  menu-permutation test: freeze, check, score, report
+  debiased.py     long supervised runs scored with the permutation test (letter-position phase)   (GPU)
+  starts.py       label-reading starts: SFT seeds, start rule, selection                           (GPU)
+  transfer.py     transfer test: standard vs masked GRPO from label-reading starts, decision rules (GPU)
+  resume.py       fork probe, tied-failure reward grids, resume-recipe starts                       (GPU)
+  scale.py        Qwen2.5-1.5B replication: manifests copied from 0.5B, check, pilot               (GPU)
+  label_reading.py  tables and figures for Parts II and III                                      (CPU)
   paper_tables.py matched-grid summary, figure, critique and follow-up tables                    (CPU)
   letters.py      letter-position baseline                                                       (CPU)
   critique_checks.py  numbers cited in docs/mechanism_critique.md                                (CPU)
@@ -402,3 +409,56 @@ marked `PASSED`, and rewrites partial output after a requeue. The report
 compares the rescored original order with the archived logits. Differences are
 bfloat16 rounding of the logits (multiples of 0.0625), which depends on batch
 padding.
+
+## Label-reading starts, transfer test, and follow-ups (Parts II and III)
+
+All of these use `jobs/gpu.sh` as above. Each `freeze` writes a manifest with
+the code and checkpoint hashes; `run` refuses to start if either changed.
+
+```bash
+# Part II: long supervised runs with the permutation test at nine check steps
+python -m backtracking.debiased freeze --output runs/debiased-start
+sbatch --array=0-5 jobs/gpu.sh debiased run --manifest runs/debiased-start/manifest.json --index {index} --output runs/debiased-start/results
+# Label-reading starts (six SFT seeds) and the fixed start rule
+python -m backtracking.starts freeze --output runs/transfer-starts
+sbatch --array=0-5 jobs/gpu.sh starts run --manifest runs/transfer-starts/manifest.json --index {index} --output runs/transfer-starts/results
+python -m backtracking.starts select --manifest runs/transfer-starts/manifest.json --root runs/transfer-starts/results
+python -m backtracking.label_reading sft            # paper/label-reading-tables.tex and the figure
+
+# Part III: transfer grid (3 starts x standard/masked x 3 seeds) and its fixed decision rules
+python -m backtracking.transfer freeze --output runs/transfer
+sbatch --array=0-17 jobs/gpu.sh transfer run --manifest runs/transfer/manifest.json --index {index} --output runs/transfer/results
+python -m backtracking.transfer report --manifest runs/transfer/manifest.json --root runs/transfer/results
+python -m backtracking.label_reading transfer       # paper/transfer-tables.tex and the curves
+python -m backtracking.label_reading outcomes       # what the training rollouts did (post hoc)
+
+# Follow-ups: fork probe, tied-failure reward, resume-recipe starts
+python -m backtracking.resume probe --checkpoint LABEL=PATH --output runs/resume/probe-validation
+python -m backtracking.resume freeze-grid --name old-tied --starts runs/transfer-starts/results/starts.json --reward tied
+python -m backtracking.resume freeze-starts         # resume recipe; run-starts, select-starts
+python -m backtracking.resume freeze-grid --name new-starts --starts runs/resume/starts/starts.json --reward original --reward tied
+sbatch --array=0-N jobs/gpu.sh resume run-grid --manifest M --index {index} --output OUT
+python -m backtracking.resume report-grid --manifest M --root OUT
+python -m backtracking.label_reading reward-replay  # original vs tied reward on the logged groups
+python -m backtracking.label_reading followup       # paper/followup-tables.tex: every start x reward
+```
+
+## Qwen2.5-1.5B replication
+
+`backtracking/scale.py` copies each 0.5B manifest and replaces only the model,
+SFT seeds, starts, tasks, archive, and code hashes; `check` asserts that every
+other key is identical. Jobs request 80 GB GPUs (`--constraint="h100|h200"`).
+Progress is tracked in [STATUS.md](STATUS.md).
+
+```bash
+python -m backtracking.scale pilot --output runs/scale/pilot     # GPU: memory and timing, 0.5B vs 1.5B
+python -m backtracking.scale freeze-starts && python -m backtracking.scale check --manifest runs/scale/starts-full.json
+sbatch --constraint="h100|h200" --time=03:00:00 --array=0-11 jobs/gpu.sh starts run \
+  --manifest runs/scale/starts-full.json --index {index} --output runs/scale/starts
+python -m backtracking.starts select --manifest runs/scale/starts-full.json --root runs/scale/starts
+python -m backtracking.scale freeze-grid && python -m backtracking.scale check --manifest runs/scale/grid-full.json
+sbatch --constraint="h100|h200" --time=04:00:00 --array=0-35 jobs/gpu.sh resume run-grid \
+  --manifest runs/scale/grid-full.json --index {index} --output runs/scale/grid
+python -m backtracking.resume report-grid --manifest runs/scale/grid-full.json --root runs/scale/grid
+```
+
