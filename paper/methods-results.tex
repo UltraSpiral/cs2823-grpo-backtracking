@@ -15,6 +15,7 @@
 \input{paper/transfer-tables.tex}
 \input{paper/transfer-outcome-tables.tex}
 \input{paper/followup-tables.tex}
+\input{paper/robustness-tables.tex}
 \begin{document}
 \maketitle
 
@@ -33,7 +34,7 @@ The paper has three parts.
 \item \textbf{Part II, the diagnosis (Section~\ref{sec:label-reading}).} We traced the letter habit to supervised training. Every training run passes through a stage in which the model chooses by letter position before it learns to read the menu, and the readiness check we used could not tell the two apart. A simple test that reorders the menu can. We used it to select starting models that read the menu.
 \item \textbf{Part III, the real test (Sections~\ref{sec:transfer}--\ref{sec:scale}).} From those starting models we ran standard and masked GRPO side by side, with decision rules fixed before each run. Standard GRPO serves as a check that the experiment can detect learning: it trains on retreats, so it should learn them. In all six comparisons where that check worked, standard GRPO raised the probability that the model keeps retreating after a dead end by 14 to 66 percentage points. Masked GRPO changed it by between $-7.5$ and $+0.0$ points. \pending{Whether this holds with a 1.5-billion-parameter model.}
 \end{itemize}
-Our answer is no: in this task, updates that never contain a backward move changed how often the model stopped, but they did not teach it what to do after it turned back.
+Our answer, for this task and training budget, is no: updates that never contain a backward move changed how often the model stopped, but they did not consistently change what it did after it turned back.
 
 \section{Task, Models, and Training}
 \label{sec:methods}
@@ -93,7 +94,7 @@ The remaining settings follow the usual GRPO recipe. Attempts are sampled at tem
 where $N$ is the number of attempts used, $T_i$ the number of moves in attempt $i$, and $\rho_{it}$ the ratio of the new to the old probability of move $t$. Evaluation samples at temperature 1.0.
 
 \paragraph{What we measure.}
-Table~\ref{tab:terms} defines the measurements used throughout. The central question, in Parts I and III, is what the model does \emph{after} a dead end. We measure it on fixed test positions so that every model faces exactly the same situations. Most measurements are probabilities computed directly from the model's output rather than sampled, so they have no sampling noise. The 95\% intervals we report resample the test graphs 10,000 times and compare models on the same graphs. They describe uncertainty over graphs for the trained models we have, not over retraining. Appendix~\ref{sec:core-details} gives further measurement details.
+Table~\ref{tab:terms} defines the measurements used throughout. The central question, in Parts I and III, is what the model does \emph{after} a dead end. We measure it on fixed test positions so that every model faces exactly the same situations. Most measurements are probabilities computed directly from the model's output rather than sampled, so they have no sampling noise. The 95\% intervals we report resample the test graphs 10,000 times and compare models on the same graphs. They describe uncertainty over graphs for the trained models we have, not over retraining; Section~\ref{sec:followups} also reports the variation across training seeds. Appendix~\ref{sec:core-details} gives further measurement details.
 
 \begin{table}[ht]
 \centering\small
@@ -130,7 +131,7 @@ Points & Percentage points. \\
 \input{paper/scale-results.tex}
 
 \section{Conclusion}
-We asked whether GRPO can improve backtracking when every attempt containing a backward move is removed from its updates. In this task, it did not. In our first attempt, masked GRPO raised the rate of recovery from dead ends, but almost all of the gain came from the model stopping less often. The starting model also chose moves by letter position rather than by reading the menu, so it could not show whether masking teaches retreats. We traced that habit to an early stage of supervised training that our readiness check could not see, and we selected new starting models with a test that reorders the menu. From those models, standard GRPO learned to retreat and recover, and masked GRPO did not, in every one of the six comparisons where standard GRPO worked. \pending{1.5B result.}
+We asked whether GRPO can improve backtracking when every attempt containing a backward move is removed from its updates. In this task and within our training budget, it did not. In our first attempt, masked GRPO raised the rate of recovery from dead ends, but almost all of the gain came from the model stopping less often. The starting model also chose moves by letter position rather than by reading the menu, so it could not show whether masking teaches retreats. We traced that habit to an early stage of supervised training that our readiness check could not see, and we selected new starting models with a test that reorders the menu. From those models, standard GRPO learned to retreat and recover, and masked GRPO did not, in every one of the six comparisons where standard GRPO worked. \pending{1.5B result.}
 
 Three lessons from this study apply more widely.
 \begin{enumerate}
@@ -140,7 +141,7 @@ Three lessons from this study apply more widely.
 \end{enumerate}
 
 \paragraph{Limitations.}
-The 0.5B results come from one model, one family of graphs, and training on three-step branches, and the two-fork test uses one graph shape. The six comparisons in Part III come from three starting models, and only one of them came from the revised supervised recipe of Section~\ref{sec:followups}. That recipe produced models that, after a dead end, kept retreating either almost always or almost never; only 1 of its 42 label-reading models fell inside the range our selection rule required. We chose the analysis that explained why the positive control varied between starting models after seeing the first Part III experiment, although the follow-up experiments were fixed before they ran. Randomness in GPU computation changed when the letter-position stage ended between repeated runs of the same seed, so starting models should be chosen by testing their behavior, not after a fixed number of training steps. \pending{1.5B scope and any differences from 0.5B.}
+The 0.5B results come from one model, one family of graphs, and training on three-step branches, and the two-fork test uses one graph shape. The six comparisons in Part III come from three starting models, and only one of them came from the revised supervised recipe of Section~\ref{sec:followups}. That recipe produced models that, after a dead end, kept retreating either almost always or almost never; only 1 of its 42 label-reading models fell inside the range our selection rule required. Masked GRPO made about a tenth as many updates as standard GRPO in the same number of groups, because most masked groups yield no update, so a comparison matched for updates rather than groups remains to be run. The verdicts use intervals over test graphs. With three seeds per method, the same rules applied across seeds are inconclusive for every comparison, and only the pooled masked runs fall below the threshold (Table~\ref{tab:robustness}). We chose the analysis that explained why the positive control varied between starting models after seeing the first Part III experiment, although the follow-up experiments were fixed before they ran. Randomness in GPU computation changed when the letter-position stage ended between repeated runs of the same seed, so starting models should be chosen by testing their behavior, not after a fixed number of training steps. \pending{1.5B scope and any differences from 0.5B.}
 
 \paragraph{Reproducibility.}
 Before each experiment ran on GPUs, we saved a manifest recording the exact code, settings, and starting model, identified by their SHA-256 hashes. The run commands refuse to start if anything has changed. The repository contains these manifests and, for every run, the configuration, training attempts, evaluation scores, and summaries, along with scripts that rebuild every table and figure. The README lists the commands for each experiment. Model weights are stored on the cluster with their hashes.

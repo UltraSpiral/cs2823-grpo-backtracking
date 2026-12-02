@@ -441,6 +441,7 @@ sbatch --array=0-N jobs/gpu.sh resume run-grid --manifest M --index {index} --ou
 python -m backtracking.resume report-grid --manifest M --root OUT
 python -m backtracking.label_reading reward-replay  # original vs tied reward on the logged groups
 python -m backtracking.label_reading followup       # paper/followup-tables.tex: every start x reward
+python -m backtracking.robustness                   # paper/robustness-tables.tex: updates per run and seed-level verdicts (post hoc)
 ```
 
 ## Qwen2.5-1.5B replication
