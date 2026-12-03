@@ -195,8 +195,9 @@ RunPod, one A100 80 GB (plus an A40 for two hours). Spend for this phase about 1
 
 ## 8. What is left
 
-1. Merge with Shlok's runs and paper files.
-2. Decide which write-up structure to use; `paper/final-report.tex` is self-contained and every number in it carries a source comment.
+1. Rewrite the poster and the report as one joint piece of work, using Section 10 below. The current `paper/final-report.*` and `paper/poster.*` are preliminary drafts.
+2. Shlok handles the git merge with `main`.
+3. Later in the week, if wanted: a 1.5B run from this branch (Section 10.5).
 
 ## 9. Response to the review in `reviews/elimination-experiments-review.md` (00:55 UTC, 3 December)
 
@@ -211,3 +212,93 @@ RunPod, one A100 80 GB (plus an A40 for two hours). Spend for this phase about 1
 | Request 5, a test that could fail | Not run (a start that prefers the searched branch, or three branches). Listed in Limits. About 2.4 USD of the cap is left, which does not cover it. |
 
 An independent pass also recomputed about 330 numbers in the new paper text; the three errors and the wording it found are fixed (see the 00:35 entry in `project_outline.md`). `original_prompt.txt` and `follow_up_prompt.txt` are still in the repository; removing them is Marc's call.
+
+## 10. Shlok's work on `origin/main`, and how we use it (read 3 December)
+
+Read in full: `STATUS.md`, `README.md`, the 30-page `paper/methods-results.tex` with all its sections and tables, the eight new modules (`starts`, `transfer`, `resume`, `label_reading`, `robustness`, `scale`, `onefile`, `lr_pilot`), and the run summaries under `runs/transfer*`, `runs/resume`, `runs/scale`, `runs/paper-results`. Shlok says nothing more is coming, and that his results rank below ours. Rule for the write-up: our structure and claims stay; his material goes in only where it adds something and agrees with them.
+
+### 10.1 What he ran
+
+All of it uses the **turn mask** (drop every attempt with a backward move), Qwen2.5-0.5B, 192 groups of 48, three GRPO seeds per arm.
+
+| Part | What it is | Result |
+|---|---|---|
+| I. First attempt | Turn mask from the original starts, 12 groups; two-fork test | Recovery gain was 98–101% less stopping. The start chose by letter position (shuffle score about 0). |
+| II. Diagnosis | Long supervised runs, shuffle score at 9 checkpoints, 12 runs | Every run passes through a letter-position stage (shuffle score within 0.05 of 0 at step 40). The validity + success check cannot see it. What the model does after DEAD is not fixed by the supervised examples (0.02% to 99.99%). |
+| III. Transfer test | Standard vs turn-masked GRPO from 3 label-reading starts, rules frozen first. Measure: probability that the move right after turning back at DEAD is backward | Table below |
+| Follow-up 1 | Same, with every failure scored 0 ("tied") | Rescued the control on one start |
+| Follow-up 2 | A start whose supervised retrace ends by entering the untried branch | 1 of 18 supervised seeds qualified |
+| 1.5B | Start study and learning-rate pilot only | No GRPO result (10.5) |
+
+Transfer test, change in the main measure in points (his Table `followup`, rechecked):
+
+| Start | Scoring | Standard (seeds) | Turn-masked (seeds) | Updates std / masked | His verdict |
+|---|---|---|---|---|---|
+| Retrace 43 | original | −16.8 (−28.2, +26.1, −48.2) | −6.6 (+0.4, −6.1, −14.0) | 175–186 / 18–20 | control failed |
+| Retrace 44 | original | +65.7 (+64.9, +65.5, +66.7) | +0.0 (+7.9, −9.7, +1.9) | 191–192 / 20–23 | no transfer |
+| Retrace 46 | original | +15.7 (+41.4, −29.7, +35.3) | −0.4 (+4.1, +0.6, −5.8) | 136–157 / 17–34 | no transfer |
+| Retrace 43 | tied | +13.8 (+46.8, +41.9, −47.2) | −7.5 (−0.8, −7.6, −14.0) | 137–167 / 19–21 | no transfer |
+| Retrace 44 | tied | +64.5 (+62.2, +65.8, +65.5) | −2.2 (+6.9, −14.6, +1.0) | 189–192 / 20–25 | no transfer |
+| Retrace 46 | tied | −33.1 (−43.7, −45.9, −9.7) | −0.0 (+2.1, +3.4, −5.5) | 47–81 / 16–23 | control failed |
+| Resume 46 | original | +23.6 (+23.3, +22.6, +25.0) | −5.0 (−20.4, +11.5, −6.1) | 151–177 / 34–37 | no transfer |
+| Resume 46 | tied | +23.9 (+23.9, +23.7, +24.0) | −5.5 (+1.1, +11.2, −28.7) | 160–168 / 33–39 | no transfer |
+
+Other numbers of his that matter to us:
+
+- Standard GRPO from the Retrace-44 start: fresh-game success 0.46 → 0.91–0.95; goal rate on two-fork graphs it never trained on 0.001 → 0.48–0.51. From the Resume-46 start: success 0.77 → 0.95–0.99, two-fork 0.45 → 0.62–0.80.
+- Turn-masked runs: fresh-game success stayed 0.48–0.54 on the retrace starts.
+- Fork probe at the fork after a walk back (his probe is the same as ours; values at T = 1.7). Starts: STOP 0.988–1.00, untried 0.000–0.005. Turn-masked: STOP 0.83–1.00, untried at most 0.084, and among the legal moves the untried branch gets 0.44–0.52, so no preference for it. Standard runs that learned: untried 0.55–0.90. On the Resume-46 start (untried 0.906) the turn mask left it at 0.84–0.95.
+- When every attempt in a group fails, the shortest failure (STOP at DEAD) gets a positive update because each move costs 0.01. Four of six standard runs from two starts learned to stop at DEAD.
+- Standard GRPO learned to recover only from starts where some attempts already recovered (1–13% early).
+
+### 10.2 Check against his raw files
+
+Recomputed from the per-run files (`group-0` and `group-192` summaries, `metrics.jsonl`, `probe.json`), not from his summary tables: all 48 per-seed changes, all update counts, the pooled masked change (−3.2, t-interval [−11.4, +5.0], 12 runs), the fork-probe values, fresh-game and two-fork rates, and the 1.5B start list. Every number above matches. Not rechecked: Part I numbers, the bootstrap intervals over test graphs, the reward-replay figures, and the recovery shares in his outcome table. His code was read at the level of module design, not line by line.
+
+### 10.3 Does it agree with ours
+
+Yes. No number of his contradicts one of ours.
+
+| His finding | Ours |
+|---|---|
+| Turn mask changes nothing after the turn; 16–39 updates in 192 groups | Experiment 1: same null, 16–26 active groups in 300 |
+| States reachable only after the masked move do not change | Lookup-table control: those rows stay exactly unchanged |
+| Turn-masked runs drift slightly down after the turn (−3.2 pooled) | Give-up starts: the same probe fell from 0.60 to 0.25–0.48 |
+| Turn mask mainly changes stopping | Experiment 4: STOP at the dead end pushed down |
+| Under the turn mask the fork after a return barely moves, and shows no preference for the untried branch | Expected: no kept attempt reaches that state. Under the resume mask kept attempts do reach it, and untried rises 0.417 → 0.90–0.97 |
+| Standard GRPO needs some early recoveries | Standard GRPO learned nothing from a start that never got back to the fork |
+
+The headlines differ ("no" in his paper, "yes" in ours) because the mask and the state measured differ, not the data. Together they give one statement: **a masked update changes a state only if kept attempts still visit that state.** His test covers states no kept attempt visits (no change). Ours covers a state kept attempts do visit, where the masked move is one of the options (it is strengthened).
+
+### 10.4 What goes into the joint poster and report
+
+Take (adds to our story):
+
+1. **The shuffle check's origin.** Supervised training passes through a letter-position stage that validity and success cannot see. This is why every start and every claim of ours carries a shuffle score. One short methods paragraph and his Figure `sft-label-reading` in the appendix.
+2. **The contrast for Result 1.** His fork probe under the turn mask next to ours under the resume mask, as one small table or panel: no kept attempt at the fork → no change; kept attempts at the fork → untried branch 0.90–0.97. This is the cleanest evidence that elimination, not a general side effect of masking, does the work.
+3. **A second, longer replication of our turn-mask null** (192 groups, four comparisons that hold across seeds), as one paragraph and a compact table in the supporting section.
+4. **Standard GRPO does build the strategy when it can update on it**, and the skill carries to two-fork graphs it never saw (0.001 → about 0.50). This is the strongest "new strategy" evidence in the project and sits well beside our start-B result.
+5. **When standard GRPO fails:** no early recoveries, and the per-move cost rewards the shortest failure. It supports our give-up-start section; the tied-failure score is a one-line remedy.
+
+Leave out or keep to a sentence:
+
+- His three-part "the answer is no" framing and his title. Ours stays.
+- Part I detail (walker simulation, letter-preference fits, the two-fork history score on models that did not read the menu). One sentence of history at most.
+- The 1.5B section (no GRPO result).
+- The random-letter supervised variant and the long appendices.
+
+Caveats to state when using his numbers (they are why he ranks them lower):
+
+- With three seeds, his frozen rules applied across seeds call every comparison inconclusive; only the pooled 12 masked runs fall below the threshold. Use the four comparisons whose control holds in every seed (Retrace 44 and Resume 46, both scorings) and say so.
+- Turn-masked runs made about a tenth of the updates of standard runs.
+- His starts were selected for reading the menu on the walk back after GOAL. After DEAD, where the main measure is taken, two of the three retrace starts score only 0.20 and 0.35 on the shuffle check; Retrace 44 scores 0.67 and Resume 46 scores 0.80. By our own gate (0.7) only Resume 46 passes, so his result is supporting evidence, not a headline.
+- The analyses of why the control varied, and of dose and seeds, were chosen after the results (he says so).
+- Small mismatch not chased: `STATUS.md` says 25 of 26 label-reading 1.5B checkpoints continue the retreat above 80%; a direct count from `runs/scale/starts/starts.json` gives 27 of 32 (0.5B: 18 of 25 against his 17 of 24). The direction is the same.
+
+### 10.5 The 1.5B state
+
+- Start study at learning rate 2e-5, 12 supervised seeds: unstable. Four seeds learned to read the menu and lost it again. Two checkpoints qualified (seeds 48 and 53, step 1600; retreat continuation 0.19 and 0.31).
+- Learning-rate pilot on seeds 60–63: 5e-6 gave 4 of 4 stable seeds, 1e-5 gave 3 of 4. 5e-6 was chosen.
+- A 24-run GRPO grid is frozen (`runs/scale/grid-full.json`). No GRPO run at 1.5B is in the repository, and Shlok does not expect it to finish.
+- Measured cost at 1.5B on an H100: 40.5 GB peak for GRPO (needs an 80 GB card), 1.75× the time per group and 2.33× per evaluation of 0.5B.
+- If we run 1.5B later it should be from this branch with the resume mask, a 1.5B start made with the 5e-6 supervised rate, and the single-file save fix (`backtracking/onefile.py`).
