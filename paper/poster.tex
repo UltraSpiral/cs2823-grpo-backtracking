@@ -46,7 +46,7 @@
 % ---------------------------------------------------------------- title
 \begin{tcolorbox}[enhanced,colback=head,colframe=head,arc=10pt,left=30pt,right=30pt,top=22pt,bottom=22pt,after skip=30pt]
 \color{white}
-{\fontsize{82}{96}\selectfont\bfseries GRPO Teaches a Search Move It Never Updates On}\\[14pt]
+{\fontsize{82}{96}\selectfont\bfseries GRPO Strengthens a Search Move It Never Updates On}\\[14pt]
 {\fontsize{44}{54}\selectfont Learning by elimination in hidden-graph search with Qwen2.5-0.5B \hfill Shlok Dholakia and Marc Walden \quad$\cdot$\quad CS 2823R}
 \end{tcolorbox}
 
@@ -203,14 +203,14 @@ Standard GRPO with gradient on only part of each attempt. \textbf{Before} the fi
 \begin{takeaway}
 {\fontsize{40}{48}\selectfont\bfseries Takeaways}
 
-\textbf{1.} GRPO taught the resume with every resume attempt removed from the update, as well as standard GRPO did (0.68 $\to$ 0.95 success for both).
+\textbf{1.} GRPO strengthened the resume (0.42 $\to$ 0.90--0.97 at the fork) with every resume attempt removed from the update, to the same final success as standard GRPO (0.68 $\to$ 0.95).
 
 \textbf{2.} The mechanism is elimination: failures push down the alternatives, and the unsampled move inherits the probability. Filtering a behaviour out of the update controls what is reinforced, not what is learned.
 
 \textbf{3.} Its limit: it needs a worse alternative in the update, and it only chooses among moves the model can already make.
 
 \small
-One model size, one task family, three seeds, two branches. The untried branch already had the largest single share at the start.
+One model size, one task family, three seeds, two branches. The untried branch already had the largest single share at the start, so this is negative-only reinforcement (Zhu et al., 2025) sharpening a preference; the resume mask came last in a sequence of masks.
 \end{takeaway}
 \end{minipage}
 

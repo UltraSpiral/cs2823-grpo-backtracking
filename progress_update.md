@@ -197,3 +197,17 @@ RunPod, one A100 80 GB (plus an A40 for two hours). Spend for this phase about 1
 
 1. Merge with Shlok's runs and paper files.
 2. Decide which write-up structure to use; `paper/final-report.tex` is self-contained and every number in it carries a source comment.
+
+## 9. Response to the review in `reviews/elimination-experiments-review.md` (00:55 UTC, 3 December)
+
+| Review point | What changed |
+|---|---|
+| 1. Headline overstates | Title is now "GRPO Strengthens a Search Move It Never Updates On". The mechanism paragraph names negative-only reinforcement and cites Zhu et al. (arXiv 2506.01347). Limits say the untried branch was already the largest share (0.42, 0.61), so the mask sharpened a preference. |
+| 2. 7a is the last of a sequence | Stated in Limits and on the poster. Section 6 and the appendix report Experiments 1, 2–3, 4, 4c in order, and the candidate table lists every start. |
+| 3. Controls unfinished | Finished: random-drop on A′ seeds 42–44; 7b mask and random-drop seeds 42–44. Still one seed: standard GRPO on start N (budget; the start-N checkpoint was on the deleted pod). |
+| 4. Differences from standard GRPO | Confirmed and added to Result 1: late in training standard and random-drop send 0.94–0.98 of a group's attempts into the same first branch, the mask 0.74–0.77. Curves do not agree seed by seed (said). On start N random-drop's fork probe is level with or above the mask in 2 of 3 seeds (said in paper and poster). |
+| 5. Stop split uninformative on A′ | Said next to the number; the shuffle score is named as the informative check. |
+| 6. Experiment 4 is unlearning an installed habit | Result 2 is titled and written that way; Limits repeat it. |
+| Request 5, a test that could fail | Not run (a start that prefers the searched branch, or three branches). Listed in Limits. About 2.4 USD of the cap is left, which does not cover it. |
+
+An independent pass also recomputed about 330 numbers in the new paper text; the three errors and the wording it found are fixed (see the 00:35 entry in `project_outline.md`). `original_prompt.txt` and `follow_up_prompt.txt` are still in the repository; removing them is Marc's call.
