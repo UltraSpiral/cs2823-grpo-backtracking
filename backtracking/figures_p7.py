@@ -22,10 +22,9 @@ from backtracking.figures import ARM_COLOURS, ARM_NAMES, save, style
 STEP_COLOURS = {'before': '#D55E00', 'after': '#0072B2', 'random': '#009E73', 'none': '#555555'}
 STEP_NAMES = {'before': 'Only moves before the first backward move', 'after': 'Only moves from the first backward move on',
               'random': 'Random moves, same count as "before"', 'none': 'All moves (standard GRPO, Phase 3 runs)'}
-RESUME_NAMES = {'resume-masked': 'Resume-masked GRPO (no attempt with a resume in any update)',
-                'random-drop-resume': 'Random drop (same number dropped)', 'standard': 'Standard GRPO'}
+RESUME_NAMES = {'resume-masked': 'Resume mask', 'random-drop-resume': 'Random drop', 'standard': 'Standard GRPO'}
 RESUME_COLOURS = {'resume-masked': '#D55E00', 'random-drop-resume': '#009E73', 'standard': '#0072B2'}
-RESUME_PANELS = (('P(untried branch) at the fork after a return (probe)', lambda e: e['fork_return']['untried']),
+RESUME_PANELS = (('P(untried branch), fork after a return', lambda e: e['fork_return']['untried']),
                  ('Success after reaching a dead end', lambda e: e['free']['success_after_dead']),
                  ('Unaided success', lambda e: e['free']['free_success']))
 PANELS = (('P(backward) at the dead leaf', lambda e: e['dead_leaf']['backward']),
@@ -90,6 +89,9 @@ def resume_section(plt, runs, label, out, name):
     arms = [arm for arm in ('standard', 'resume-masked', 'random-drop-resume') if any(r['arm'] == arm for r in runs)]
     families = [(RESUME_NAMES[arm], RESUME_COLOURS[arm], [r for r in runs if r['arm'] == arm]) for arm in arms]
     panels(plt, families, label, out, name, ceiling=.5, which=RESUME_PANELS)
+    short = (('P(untried branch) at fork', RESUME_PANELS[0][1]), ('Success after dead end', RESUME_PANELS[1][1]),
+             RESUME_PANELS[2])
+    panels(plt, families, label, out, name + '_poster', ceiling=.5, which=short, figsize=(7.4, 2.9))
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 3.4), sharex=True)
     for ax, (title, value) in zip(axes, RESUME_PANELS[:2]):
         for text, colour, members in families:
@@ -98,10 +100,10 @@ def resume_section(plt, runs, label, out, name):
                         color=colour, lw=1.4, alpha=.85, marker='o', ms=2.5, label=text if index == 0 else None)
         ax.set_title(title, fontsize=9)
         ax.set_ylim(-.03, 1.03)
-        ax.set_xlabel('updates applied (groups that gave a gradient step)')
+        ax.set_xlabel('updates applied')
         ax.grid(alpha=.25)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc='lower center', ncol=1, frameon=False, bbox_to_anchor=(.5, -.2), fontsize=8)
+    fig.legend(handles, labels, loc='lower center', ncol=3, frameon=False, bbox_to_anchor=(.5, -.08), fontsize=9)
     fig.tight_layout()
     save(fig, out, name + '_updates')
     plt.close(fig)
@@ -139,27 +141,32 @@ def spread(values, digits=3):
     return f'{fmean(values):.{digits}f} ({min(values):.{digits}f} to {max(values):.{digits}f})'
 
 
-def panels(plt, families, title_note, out, name, ceiling=None, which=PANELS):
-    """families: list of (label, colour, runs)."""
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.5), sharex=True)
+def panels(plt, families, title_note, out, name, ceiling=None, which=PANELS, figsize=(11.5, 3.5)):
+    """families: list of (label, colour, runs). A narrower figsize gives the poster version (larger type)."""
+    fig, axes = plt.subplots(1, 3, figsize=figsize, sharex=True)
+    poster = figsize[0] < 9
     for ax, (title, value) in zip(axes, which):
         for label, colour, members in families:
             for index, run in enumerate(members):
                 steps = [e['step'] for e in run['evals']]
                 ax.plot(steps, [value(e) for e in run['evals']], color=colour, lw=1.6, alpha=.85,
                         ls='-' if run['done'] else '--', label=f'{label} (n={len(members)})' if index == 0 else None)
-        ax.set_title(title, fontsize=10)
+        ax.set_title(title, fontsize=8 if poster else 10)
         ax.set_ylim(-.03, 1.03)
-        ax.set_xlabel('GRPO step (group of 48 attempts)')
+        ax.set_xlabel('GRPO step', **(dict(fontsize=10) if poster else {}))
+        if poster:
+            ax.tick_params(labelsize=9)
         ax.grid(alpha=.25)
     if ceiling is not None:
         axes[2].axhline(ceiling, color='#888888', lw=1, ls=(0, (5, 4)))
-        axes[2].text(axes[2].get_xlim()[1], ceiling + .015, 'ceiling without backtracking', ha='right', fontsize=8,
+        axes[2].text(axes[2].get_xlim()[1], ceiling - .09, 'ceiling without backtracking', ha='right', fontsize=8,
                      color='#666666')
-    axes[0].set_ylabel('share / probability')
+    axes[0].set_ylabel('share / probability', **(dict(fontsize=10) if poster else {}))
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc='lower center', ncol=len(families), frameon=False, bbox_to_anchor=(.5, -.09))
-    fig.suptitle(title_note, fontsize=10, y=1.02)
+    fig.legend(handles, labels, loc='lower center', ncol=len(families), frameon=False, bbox_to_anchor=(.5, -.09),
+               **(dict(fontsize=9, handlelength=1.5, columnspacing=1.2) if poster else {}))
+    if not poster:
+        fig.suptitle(title_note, fontsize=10, y=1.02)
     fig.tight_layout()
     save(fig, out, name)
     plt.close(fig)
@@ -260,11 +267,20 @@ def main(args):
                      for arm in ('standard', 'masked', 'random-drop') if any(r['arm'] == arm for r in exp4)],
                'Give-up start: the start stops at dead ends; masked GRPO never updates on an attempt that turns back',
                args.out, 'fig_giveup', ceiling=.5)
+        panels(plt, [({'masked': 'Turn mask'}.get(arm, ARM_NAMES[arm]), ARM_COLOURS[arm], [r for r in exp4 if r['arm'] == arm])
+                     for arm in ('standard', 'masked', 'random-drop') if any(r['arm'] == arm for r in exp4)], '',
+               args.out, 'fig_giveup_poster', ceiling=.5, figsize=(7.4, 2.9), which=(
+                   ('P(backward) at dead leaf', PANELS[0][1]), ('Success after dead end', PANELS[1][1]), PANELS[2]))
     if exp5:
         panels(plt, [(STEP_NAMES[mode], STEP_COLOURS[mode], [r for r in exp5 if r['step_mask'] == mode])
                      for mode in ('before', 'after', 'random') if any(r['step_mask'] == mode for r in exp5)],
                'Start B, standard GRPO with the update restricted to some moves of each attempt', args.out,
                'fig_stepmask', ceiling=.5)
+        panels(plt, [({'before': 'Moves before first backward move', 'after': 'From first backward move on',
+                       'random': 'Random moves'}[mode], STEP_COLOURS[mode], [r for r in exp5 if r['step_mask'] == mode])
+                     for mode in ('before', 'after', 'random') if any(r['step_mask'] == mode for r in exp5)], '', args.out,
+               'fig_stepmask_poster', ceiling=.5, figsize=(7.4, 2.9), which=(
+                   ('P(backward) at dead leaf', PANELS[0][1]), ('Success after dead end', PANELS[1][1]), PANELS[2]))
     closeup = [run for run in runs if run['start'] == 'D-closeup']
     if closeup:
         which = (PANELS[0], ('Success after a forced turn at the dead leaf (probe)', lambda e: e['turned']['success']),

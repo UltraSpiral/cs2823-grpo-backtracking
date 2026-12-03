@@ -1,8 +1,8 @@
-# Progress update (Marc's side), 2 December 2026
+# Progress update (Marc's side), 2–3 December 2026
 
 Written for Shlok. It covers everything done on this machine since the last pull (commit `200c9d1`). Nothing here was merged with the 17 commits that are on `origin/main` since then; this work is pushed on its own branch so you can merge it as you see fit.
 
-Status when this was written (about 22:45 UTC): the main experiment (7a) is finished except two control seeds; its repeat with a neutral prompt (7b) is training and should finish around 00:15 UTC. The paper and poster in `paper/` are still the **older** versions (before the experiments of section 4 below). The rewrite around the new result is in progress.
+Status (00:30 UTC, 3 December): **all runs are finished** and the GPU pod is deleted. `paper/final-report.tex` / `.pdf` and `paper/poster.tex` / `.pdf` are now **rewritten around the new result** (Experiment 7). They are one proposal for the write-up; take what is useful when you merge with your runs and your paper files (yours live in other files under `paper/`, so nothing collides).
 
 The dated lab log with every design decision, criterion and result is `project_outline.md` (Phase 7 section at the end). If this file and the log disagree, the log is right.
 
@@ -101,14 +101,23 @@ Checkpoints are not in git (they are ignored); the metrics of every candidate ar
   - Active groups (groups that gave an update): 223 / 169 / 214 of 300.
 - **Replay check.** Of 3 × 14,400 sampled attempts, 9,281 / 8,435 / 8,719 were kept. Kept attempts that entered both branches: 0. Kept attempts that saw the dead leaf and reached the goal: 0. Kept attempts back at the fork after the dead end: 1,441 / 876 / 1,383, every one a failure.
 - **First branch choice stays at chance.** Share of attempts whose first move from the fork enters the goal branch: 0.48–0.52 early and late. So direct successes do not teach a side.
-- **Controls.** Standard: 0.945 / 0.930 / 0.984 unaided success. Random-drop seed 42: 0.949; seeds 43 and 44 still running.
+- **Controls.** Standard: 0.945 / 0.930 / 0.984 unaided success (mean 0.953, the same as the mask). Random-drop: 0.949 / 0.916 / 0.918 (mean 0.928); its fork probe ends at 0.761 / 0.853 / 0.879, below the mask in each seed.
 
-### Experiment 7b: the same with a neutral prompt (running)
+### Experiment 7b: the same with a neutral prompt (done)
 
 - Answers the objection that the original prompt tells the model to go back and try the other branch. The neutral system prompt is only: "Find the hidden goal leaf. Choose exactly one letter from the current menu. G means STOP."
-- Start N; resume mask and random-drop with seeds 42–44, standard with seed 42 only (budget).
-- Step 0 on start N: fork probe untried 0.611, searched 0.083, backward 0.266, STOP 0.040.
-- Interim, resume mask: seed 42 at step 50 untried 0.685, success 0.795; seed 43 at step 25 untried 0.658, success 0.777. Final numbers will be in `project_outline.md`.
+- Start N (built, trained and evaluated with the neutral prompt); resume mask and random-drop with seeds 42–44, standard with seed 42 only (budget).
+
+| Start N, neutral prompt | Start | Resume mask (42 / 43 / 44) | Random-drop (42 / 43 / 44) | Standard (42) |
+|---|---|---|---|---|
+| P(untried branch) at the fork | 0.611 | 0.747 / 0.894 / 0.939 | 0.943 / 0.770 / 0.946 | 0.834 |
+| Success after a dead end | 0.373 | 0.920 / 0.926 / 0.955 | 0.853 / 0.850 / 0.885 | 0.888 |
+| Unaided success | 0.697 | 0.961 / 0.967 / 0.980 | 0.926 / 0.926 / 0.922 | 0.945 |
+
+- **Verdict by the pre-set rule (two of three seeds): met.** The probe threshold (+0.20) is met in seeds 43 and 44 and missed in seed 42 (+0.14); the success threshold is met in all three.
+- Shuffle 0.98 / 0.99 / 0.96; letter part of the gain +0.25 / +0.26 / +0.27 (stop part about +0.01).
+- Replay: kept 9,712 / 8,855 / 8,690 of 14,400; kept attempts that entered both branches: 0; kept attempts back at the fork after the dead end: 1,564 / 1,497 / 1,542, all failures.
+- Side effect we had predicted in the log: under the mask the turn at the dead leaf dipped during training (lowest 0.59 / 0.87 / 0.89, mass on off-menu letters) and recovered to 0.96–0.98. In the controls the first answer at the dead leaf ended on off-menu letters in two random-drop seeds (0.78, 0.62) and in the standard run (0.91); in free search those runs still turn in at least 99.6% of dead-end attempts, one wasted move later.
 - Side result: start A' behaves the same under the neutral prompt as under the original one (success 0.684, untried 0.416), so on A' the instruction has no measurable effect.
 
 ### Lookup-table control for the resume mask (done, CPU)
@@ -131,9 +140,9 @@ Checkpoints are not in git (they are ignored); the metrics of every candidate ar
 
 - Under the turn mask the turn goes from 0.004 to 1.000 by step 25 in 3 of 3 seeds (between steps 5 and 15 in the close-up runs, Experiment 4b). No retained attempt contains a backward move (0 of 43,200 sampled).
 - The pre-set success criterion (+0.10 in 2 of 3 seeds) is met in 1 of 3 only.
-- Stop split: stop part +0.20 / +0.13 / +0.20, letter part −0.10 / −0.06 / −0.08. Start D with STOP simply forbidden scores 0.748, so the masked runs end below that.
+- Stop split: stop part +0.20 / +0.13 / +0.20, letter part −0.10 / −0.05 / −0.08. Start D with STOP simply forbidden scores 0.748, so the masked runs end below that.
 - The mask switches itself off: once the model always turns, the kept attempts are all direct successes with the same reward.
-- **Start R (Experiment 4c, exploratory).** Turn mask: 0.523 → 0.732 / 0.812 / 0.867, turn → 1.00. Standard seed 42: 0.992. The criterion for 4c was written after two seeds were visible, so it is not a confirmatory result.
+- **Start R (Experiment 4c, exploratory).** Turn mask: 0.523 → 0.744 / 0.812 / 0.867, turn → 1.00. Standard seed 42: 0.992. The criterion for 4c was written after two seeds were visible, so it is not a confirmatory result.
 - **Honest limits of Experiment 4** (from an independent audit): at the dead leaf the only on-menu alternative to STOP is "back", so learning the turn equals unlearning STOP; the original prompt tells the model to go back; start D's parent turned with 0.995. This is why Experiment 7 was designed.
 
 ### Experiment 5: step masks on start B (standard GRPO)
@@ -163,7 +172,7 @@ Checkpoints are not in git (they are ignored); the metrics of every candidate ar
 | `runs/runpod/exp1`, `exp1-pilot`, `tree-exp` | Experiment 1 and the tree |
 | `runs/tabular/` | Lookup-table runs |
 | `paper/figures/` | Figures and number tables of the current paper (`summary_numbers.md`) |
-| `paper/final-report.tex`, `.pdf`, `poster.tex`, `.pdf` | **Older** paper and poster (before Experiments 4, 5, 7) |
+| `paper/final-report.tex`, `.pdf`, `poster.tex`, `.pdf` | Paper and poster rewritten around Experiment 7 (main text 7 pages; appendix keeps the earlier experiments) |
 | `reports/`, `research_notes/` | Literature review and its notes |
 
 Regenerate the Phase 7 figures and tables: `python -m backtracking.figures_p7 --out paper/figures` (writes `fig_resume`, `fig_resume_updates`, `fig_giveup`, `fig_giveup_closeup`, `fig_giveup_startR`, `fig_stepmask`, `p7_numbers.md`, `table_candidates.tex`).
@@ -182,10 +191,9 @@ Reproduce one run: `python -m backtracking.longrun train resume-masked --checkpo
 
 ## 7. Compute
 
-RunPod, one A100 80 GB (plus an A40 for two hours). Spend for this phase about 16 USD so far, projected about 20 USD of a 22 USD cap. Earlier phases are in the ledger in `project_outline.md`.
+RunPod, one A100 80 GB (plus an A40 for two hours). Spend for this phase about 19.6 USD of a 22 USD cap; the pod is deleted. Earlier phases are in the ledger in `project_outline.md`.
 
-## 8. What is left on this side
+## 8. What is left
 
-1. Finish 7a random-drop seeds 43 / 44 and all of 7b; log the final numbers.
-2. Rewrite `paper/final-report.tex` around Experiment 7 (7 pages of main text), then the poster.
-3. Independent fact check of every number in the paper against the run files.
+1. Merge with Shlok's runs and paper files.
+2. Decide which write-up structure to use; `paper/final-report.tex` is self-contained and every number in it carries a source comment.
