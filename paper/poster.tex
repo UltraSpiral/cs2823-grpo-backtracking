@@ -1,220 +1,265 @@
-% Poster, 48in x 36in landscape. Standalone:
+% Poster, 48in x 36in landscape. Build from the repository root (XeTeX engine, system font Avenir Next):
 %   tectonic paper/poster.tex --outdir <somewhere outside the repo>
-% Figures are included when paper/figures/<name>.pdf exists and replaced by a framed box otherwise.
-% Every number on the poster is also in paper/final-report.tex, where its source file is given.
+% Figures: python -m backtracking.figures_poster   (writes paper/figures/poster_*.pdf)
+% Numbers: the same values as in paper/final-report.tex and progress_update.md, where sources are given.
 \documentclass{article}
-\usepackage[paperwidth=48in,paperheight=36in,margin=0.7in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage{helvet}
-\renewcommand{\familydefault}{\sfdefault}
-\usepackage{amsmath,amssymb,graphicx,xcolor}
+\usepackage[table]{xcolor}
+\usepackage[paperwidth=48in,paperheight=36in,margin=0.62in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Avenir Next}[BoldFont={Avenir Next Demi Bold},ItalicFont={Avenir Next Italic},
+  BoldItalicFont={Avenir Next Demi Bold Italic}]
+\newfontfamily\heavy{Avenir Next Bold}[Ligatures=TeX]
+\newfontfamily\medium{Avenir Next Medium}[Ligatures=TeX]
+\setmonofont{Menlo}[Scale=0.88]
+\usepackage{amsmath,graphicx,array,enumitem,booktabs,colortbl}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usetikzlibrary{positioning,arrows.meta,calc}
 \usepackage[most]{tcolorbox}
+\tcbuselibrary{poster}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{10pt}
 
-\definecolor{ink}{HTML}{1A1A1A}
-\definecolor{standard}{HTML}{0072B2}
-\definecolor{masked}{HTML}{D55E00}
-\definecolor{drop}{HTML}{009E73}
-\definecolor{head}{HTML}{12355B}
-\definecolor{soft}{HTML}{F3F5F8}
+\definecolor{ink}{HTML}{1B1F24}
+\definecolor{muted}{HTML}{5D6670}
+\definecolor{rule}{HTML}{D9DEE4}
+\definecolor{page}{HTML}{E9EDF2}
+\definecolor{navy}{HTML}{12304F}
+\definecolor{standard}{HTML}{257DE0}
+\definecolor{resume}{HTML}{F47230}
+\definecolor{drop}{HTML}{00B894}
+\definecolor{turn}{HTML}{7A3B9C}
+\definecolor{tint}{HTML}{FFF3EC}
+\definecolor{soft}{HTML}{F4F6F9}
 
-\newcommand{\body}{\fontsize{30}{39}\selectfont}
-\renewcommand{\small}{\fontsize{26}{33}\selectfont}
+\newcommand{\body}{\fontsize{31}{41}\selectfont}
+\newcommand{\sm}{\fontsize{26.5}{35}\selectfont}
+\renewcommand{\tiny}{\fontsize{22.5}{29.5}\selectfont}
+\newcommand{\ar}{\tikz[baseline=-0.62ex]\draw[line width=0.085em,line cap=round,-{Stealth[length=0.36em,width=0.34em]}] (0,0)--(0.82em,0);}
+\newcommand{\gap}{\par\vspace{13pt}}
+\newcommand{\hl}[1]{\textbf{#1}}
+\newcommand{\dotc}[1]{\tikz[baseline=-0.62ex]\fill[fill=#1] (0,0) circle (0.24em);}
+\newcommand{\num}[1]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=1.25em,font=\bfseries] (n) {};}
+\newcommand{\chip}[2]{\tikz[baseline=(n.base)]\node[circle,fill=#1,text=white,inner sep=0pt,minimum size=1.22em,font=\heavy] (n) {#2};}
+\newcommand{\kept}{\tikz[baseline=-0.6ex]\fill[rule!55!muted] (0,0) circle (0.3em);}
+\newcommand{\gone}[1]{\tikz[baseline=-0.6ex]{\fill[fill=#1,rounded corners=0.07em] (-0.45em,-0.45em) rectangle (0.45em,0.45em);
+  \draw[white,line width=0.13em,line cap=round] (-0.2em,-0.2em)--(0.2em,0.2em) (-0.2em,0.2em)--(0.2em,-0.2em);}}
 
-% \fig{max width}{name}{max height}: the figure is scaled to fit inside width x height; the
-% placeholder box has exactly that height, so the layout does not move when the figure arrives.
-\newcommand{\fig}[3]{%
-  \IfFileExists{paper/figures/#2.pdf}{\includegraphics[width=#1,height=#3,keepaspectratio]{paper/figures/#2.pdf}}{%
+\newcommand{\fig}[3]{\IfFileExists{paper/figures/#2.pdf}{\includegraphics[width=#1,height=#3,keepaspectratio]{paper/figures/#2.pdf}}{%
   \IfFileExists{figures/#2.pdf}{\includegraphics[width=#1,height=#3,keepaspectratio]{figures/#2.pdf}}{%
-  \fbox{\parbox[c][#3][c]{0.9\linewidth}{\centering\small\texttt{\detokenize{#2}.pdf}\\not generated yet}}}}}
+  \fbox{\parbox[c][#3][c]{0.9\linewidth}{\centering\texttt{\detokenize{#2}.pdf} not generated yet}}}}}
 
-\newtcolorbox{pbox}[1]{enhanced,colback=white,colframe=head,coltitle=white,colbacktitle=head,
-  fonttitle=\bfseries\fontsize{40}{48}\selectfont,title={#1},boxrule=3pt,arc=8pt,
-  left=18pt,right=18pt,top=14pt,bottom=14pt,toptitle=10pt,bottomtitle=10pt,before skip=0pt,after skip=26pt}
-\newtcolorbox{takeaway}{enhanced,colback=soft,colframe=masked,boxrule=4pt,arc=8pt,
-  left=22pt,right=22pt,top=18pt,bottom=18pt,before skip=0pt,after skip=26pt}
+\setlist[itemize]{leftmargin=1.05em,itemsep=7pt,topsep=4pt,parsep=0pt,label={\color{muted}\textbullet}}
+
+% cards: fixed-height boxes on the poster grid; the content sits in a minipage of the box's text height,
+% so \vfill spreads it over the card.
+\tcbset{
+  card/.style={enhanced,colback=white,colframe=white,boxrule=0pt,arc=14pt,left=28pt,right=28pt,top=24pt,bottom=22pt,
+    before upper={\begin{minipage}[t][\tcbtextheight][t]{\linewidth}\body\color{ink}\setlength{\parskip}{0pt}},
+    after upper={\end{minipage}},valign=top,drop fuzzy shadow=black!18},
+  headline/.style={card,colframe=resume,boxrule=6pt,top=22pt},
+  dark/.style={card,colback=navy,colframe=navy,
+    before upper={\begin{minipage}[t][\tcbtextheight][t]{\linewidth}\body\color{white}\setlength{\parskip}{0pt}}},
+}
+\newcommand{\ct}[1]{{\fontsize{40}{48}\selectfont\bfseries\raggedright #1\par}\vspace{14pt}}
+\newcommand{\ttl}[2]{\chip{#1}{#2}\hspace{0.32em}}
 
 \begin{document}
-\color{ink}\body
+\begin{tcbposter}[
+  coverage={spread,interior style={color=page},frame hidden},
+  poster={columns=50,rows=40,spacing=0.34in,showframe=false},
+  boxes={card}]
 
-\tcbset{before upper={\setlength{\parskip}{11pt}}}
-% ---------------------------------------------------------------- title
-% ---------------------------------------------------------------- title
-\begin{tcolorbox}[enhanced,colback=head,colframe=head,arc=10pt,left=30pt,right=30pt,top=22pt,bottom=22pt,after skip=30pt]
-\color{white}
-{\fontsize{82}{96}\selectfont\bfseries GRPO Strengthens a Search Move It Never Updates On}\\[14pt]
-{\fontsize{44}{54}\selectfont Learning by elimination in hidden-graph search with Qwen2.5-0.5B \hfill Shlok Dholakia and Marc Walden \quad$\cdot$\quad CS 2823R}
-\end{tcolorbox}
+% ================================================================= title
+\posterbox[enhanced,colback=navy,colframe=navy,boxrule=0pt,arc=14pt,left=44pt,right=40pt,top=0pt,bottom=0pt,valign=center,
+  before upper={\color{white}},after upper={}]{name=title,column=1,span=50,row=1,rowspan=5}{%
+\begin{minipage}[c]{0.084\linewidth}
+\IfFileExists{paper/figures/harvard_arms.pdf}{\includegraphics[height=3.15in]{paper/figures/harvard_arms.pdf}}{\includegraphics[height=3.15in]{figures/harvard_arms.pdf}}
+\end{minipage}\hfill%
+\begin{minipage}[c]{0.81\linewidth}\centering
+{\fontsize{78}{90}\selectfont\heavy GRPO Strengthens a Successful Backtracking Step It Never Trains On\par}\vspace{34pt}
+{\fontsize{42}{52}\selectfont \textbf{Marc Walden} and \textbf{Shlok Dholakia}\quad\textcolor{white!45!navy}{\textbar}\quad Harvard University}
+\end{minipage}\hfill\begin{minipage}[c]{0.084\linewidth}\mbox{}\end{minipage}}
 
-\begin{minipage}[t]{0.318\linewidth}\vspace{0pt}
-% ================================================================ column 1
-\begin{pbox}{Question}
-Reward-based training (GRPO) is thought to strengthen what appears in rewarded attempts.
+% ================================================================= left column
+\posterbox[]{name=why,column=1,span=14,row=6,rowspan=10}{%
+\ct{Motivation}
+\raggedright
+\begin{itemize}
+\item RL with verifiable rewards mostly makes models more reliable at what they can already do \textcolor{muted}{[1,\,2]}.
+\item Theory says reward alone can teach backtracking \textcolor{muted}{[3,\,4]}. Untested on a pretrained language model.
+\item What happens to behaviour that is \emph{missing} from training? ``No reward signal, so no change'' \textcolor{muted}{[5]}, or ``it came back in 4 of 10 seeds'' \textcolor{muted}{[6]}?
+\end{itemize}
+\vfill
+{\color{rule}\hrule height 2.5pt}\vspace{16pt}
+\body\raggedright{\color{navy}\heavy The gap.} No prior work has measured what GRPO does to a \emph{useful} strategy step that is excluded from its training.\par\vspace{12pt}
+{\color{navy}\heavy Our question.} If a backtracking step is never in the training attempts, can GRPO still change how the model uses it?\par\vspace{4pt}}
 
-\textbf{Can it teach a step of a search strategy when no attempt containing that step is ever in the update?}
-
-\small
-The model samples freely; every attempt containing the step is thrown away before the update.
-\end{pbox}
-
-\begin{pbox}{Task and masks}
+\posterbox[]{name=task,column=1,span=14,row=16,rowspan=14}{%
+\ct{The task: find a hidden goal}
 \centering
-\resizebox{0.56\linewidth}{!}{%
-\begin{tikzpicture}[
-  >=Stealth, n/.style={circle,draw,minimum size=5.5mm,inner sep=0pt,font=\scriptsize},
-  dead/.style={n,fill=black!18}, goal/.style={n,very thick}, lab/.style={font=\scriptsize}]
-\node[n] (s) at (0,0) {$s$};
-\node[n] (f) at (0.9,0) {$f$};
-\node[n] (a1) at (1.8,0.6) {};
-\node[n] (a2) at (2.7,0.6) {};
-\node[dead] (a3) at (3.6,0.6) {\tiny D};
-\node[n] (b1) at (1.8,-0.6) {};
-\node[n] (b2) at (2.7,-0.6) {};
-\node[goal] (b3) at (3.6,-0.6) {\tiny G};
-\draw (s)--(f) (f)--(a1) (f)--(b1);
-\draw[bend left=18] (a1) to (a2); \draw[bend right=18] (a1) to (a2);
-\draw[bend left=18] (a2) to (a3); \draw[bend right=18] (a2) to (a3);
-\draw[bend left=18] (b1) to (b2); \draw[bend right=18] (b1) to (b2);
-\draw[bend left=18] (b2) to (b3); \draw[bend right=18] (b2) to (b3);
-\draw[->,densely dashed] (3.75,0.95) to[bend right=40] node[above,lab]{turn} (2.9,0.95);
-\draw[->,densely dashed] (1.7,0.95) to[bend right=30] node[above,lab]{retreat} (0.9,0.4);
-\draw[->,densely dashed] (1.0,-0.4) to[bend right=30] node[below,lab]{resume} (1.7,-0.95);
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth,
+  n/.style={circle,draw=ink,line width=2.4pt,minimum size=1.25cm,inner sep=0pt,fill=white},
+  e/.style={ink,line width=2.4pt},
+  lab/.style={font=\fontsize{23}{26}\selectfont\bfseries,text=ink},
+  rec/.style={resume,line width=5pt,line cap=round,-{Stealth[length=15pt,width=15pt]}}]
+\node[n] (s) at (0,0) {};
+\node[n] (f) at (3.7,0) {};
+\node[n] (a1) at (7.3,2.1) {}; \node[n] (a2) at (10.9,2.1) {};
+\node[n,fill=muted,draw=muted] (a3) at (14.5,2.1) {};
+\node[n] (b1) at (7.3,-2.1) {}; \node[n] (b2) at (10.9,-2.1) {};
+\node[n,fill=navy,draw=navy] (b3) at (14.5,-2.1) {};
+\draw[e] (s)--(f) (f)--(a1) (a1)--(a2) (a2)--(a3) (f)--(b1) (b1)--(b2) (b2)--(b3);
+\node[lab,below=7pt of s] {Start};
+\node[lab,above=9pt of f,xshift=-10pt] {Fork};
+\node[lab,right=9pt of a3] {DEAD};
+\node[lab,right=9pt of b3] {GOAL};
+% the three steps of a recovery, drawn beside the edges they travel
+\draw[rec] (14.1,3.25)--(11.5,3.25);
+\node at (12.25,4.2) {\fontsize{25}{25}\selectfont\chip{resume}{1}};
+\node[lab,anchor=west] at (12.85,4.2) {turn};
+\draw[rec] (10.4,3.25)--(7.75,3.25)--(4.95,1.62);
+\node at (7.0,4.2) {\fontsize{25}{25}\selectfont\chip{resume}{2}};
+\node[lab,anchor=west] at (7.6,4.2) {return};
+\draw[rec] (4.35,-1.55)--(6.55,-2.83);
+\node at (2.1,-3.25) {\fontsize{25}{25}\selectfont\chip{resume}{3}};
+\node[lab,anchor=west] at (2.7,-3.25) {resume};
 \end{tikzpicture}}
+\vfill
+\begin{tcolorbox}[enhanced,colback=soft,colframe=soft,boxrule=0pt,arc=6pt,left=18pt,right=18pt,top=12pt,bottom=12pt,
+  before upper={},after upper={}]
+\raggedright\fontsize{23}{32}\selectfont\ttfamily
+Node 30, OPEN, 7 attempts left. A=forward to 70, B=forward to 78, C=backward to 63, D=forward to 78, E=forward to 70, G=STOP.\par
+\vspace{3pt}\rmfamily\sm\color{muted} The model sees this menu and answers with one letter:\enspace{\bfseries\color{resume}B}
+\end{tcolorbox}
+\vfill
+\raggedright\sm
+\begin{itemize}
+\item It sees only its current node. Letters are shuffled on every graph, so it must read the menu. Each forward connection is listed twice.
+\item The first branch is a coin flip: \hl{without backtracking it wins at most half the time.}
+\item Reward: 1 at the goal, minus 0.01 per move.
+\end{itemize}}
 
-\raggedright\small
-One branch hides the goal (G), the other is a dead end (D). Without backtracking, success is at most 0.50. Backtracking = \textbf{turn} at the dead end, \textbf{retreat} to the fork, \textbf{resume} into the branch not yet tried.
-
-\vspace{6pt}
-\begin{tabular}{@{}p{0.50\linewidth}ccc@{}}
-\textbf{Attempt} & \textbf{Standard} & \textbf{Turn mask} & \textbf{Resume mask}\\\hline
-straight to GOAL & $\checkmark$ & $\checkmark$ & $\checkmark$\\
-to DEAD, then STOP & $\checkmark$ & $\checkmark$ & $\checkmark$\\
-DEAD, back to fork, then STOP or old branch & $\checkmark$ & $\times$ & $\checkmark$\\
-DEAD, back to fork, \textbf{other branch}, GOAL & $\checkmark$ & $\times$ & $\times$\\
-\end{tabular}
-
-\vspace{6pt}
-Rows 2 and 3 earn less than average, so what the model did in them is pushed down.
-\end{pbox}
-
-\begin{pbox}{Methods}
-\textbf{Model.} Qwen2.5-0.5B, all weights updated. At each step it sees a menu of edges and answers with one letter, A to F for an edge, G for STOP.
-
-\textbf{Training.} 300 groups of 48 attempts; reward 1 for the goal minus 0.01 per move; 3 seeds.
-
-\textbf{Arms.}
-{\color{standard}\textbf{Standard}}: all attempts.
-{\color{masked}\textbf{Resume mask}}: every attempt that enters the second branch is dropped, successful or not.
-{\color{masked}\textbf{Turn mask}}: every attempt with a backward move is dropped.
-{\color{drop}\textbf{Random-drop}}: the same number dropped at random.
-
-\textbf{Starting models} practised the action format only and never saw a dead end.
-
-\textbf{Fork probe.} Walk the model to the dead end and back to the fork, then read its probabilities: untried branch, searched branch, backward, STOP.
-\end{pbox}
-
-\begin{pbox}{Checks behind every claim}
-\small
-\textbf{Menu-shuffle score.} Reorder the menu so letters change but the graph does not. 1 = follows the menu, 0 = follows letter position. No positive claim below 0.7.
-
-\textbf{Stop split.} Mix the STOP habit of one checkpoint with the letter choices of another: is a gain only ``stops less''?
-
-\textbf{Logged in advance.} Design and pass criteria of each run. These checks come from a first attempt that looked positive but was 98--101\% ``stops less''.
-\end{pbox}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.318\linewidth}\vspace{0pt}
-% ================================================================ column 2
-\begin{pbox}{1. Resume strengthened, never in the update}
-\centering
-\fig{\linewidth}{fig_resume_poster}{5.6in}
-
+\posterbox[]{name=method,column=1,span=14,row=30,rowspan=11}{%
+\ct{Method: remove one step from training}
 \raggedright
-\textbf{Under the resume mask, 3 of 3 seeds:}
+\hl{Qwen2.5-0.5B, GRPO.} 48 attempts per graph, 300 steps, 3 seeds. Moves in above-average attempts go up, in below-average attempts down.
+\vfill
+{\sm\renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{0.47\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}>{\centering\arraybackslash}p{0.15\linewidth}>{\centering\arraybackslash}p{0.16\linewidth}@{}}
+\textcolor{muted}{One attempt} & \dotc{standard}\,\textbf{Standard} & \dotc{turn}\,\textbf{Turn} & \dotc{resume}\,\textbf{Resume}\\[-13pt]
+ & & \textbf{mask} & \textbf{mask}\\
+\arrayrulecolor{rule}\specialrule{2pt}{2pt}{4pt}
+Right branch first, wins & \kept & \kept & \kept\\
+Dead end, stops & \kept & \kept & \kept\\
+Dead end, back to fork, stops & \kept & \gone{turn} & \kept\\
+\ldots back to fork, \textbf{untried branch} & \kept & \gone{turn} & \gone{resume}\\
+\ldots back to fork, dead branch again & \kept & \gone{turn} & \gone{resume}\\
+\end{tabular}}
+\par\vspace{8pt}
+{\tiny\color{muted}\kept\ kept\qquad \gone{muted}\ removed before the update\par}
+}
 
-\small
-\begin{tabular}{@{}lccc@{}}
- & Start & {\color{masked}Resume mask} & {\color{standard}Standard}\\\hline
-P(untried branch) at fork & 0.42 & \textbf{0.90 / 0.96 / 0.97} & 0.94 / 0.95 / 1.00\\
-Success after a dead end & 0.45 & \textbf{0.84 / 0.93 / 0.96} & 0.89 / 0.86 / 0.97\\
-Unaided success & 0.68 & \textbf{0.92 / 0.96 / 0.98} & 0.95 / 0.93 / 0.98\\
-\end{tabular}
+% ================================================================= middle, top strip
+\posterbox[]{name=r1,column=15,span=11,row=6,rowspan=10}{%
+\ct{\ttl{standard}{1}Trained on it, GRPO learns to backtrack}
+\centering\fig{\linewidth}{poster_r1}{4.8in}
+\vfill\raggedright\sm
+Games won \hl{0.47 \ar\ 0.95}. After a dead end, games won go from \hl{0.01} to \hl{0.82--0.97}: the model learns the whole recovery.}
 
-\body
-\textbf{The update never saw a recovery.} Replay of all 43,200 sampled attempts: of 26,435 kept, \textbf{0} enter both branches. 3,700 kept attempts came back to the fork after the dead end, and \textbf{all 3,700 failed}.
+\posterbox[]{name=r2,column=26,span=11,row=6,rowspan=10}{%
+\ct{\ttl{turn}{2}Remove every backward move: nothing transfers}
+\centering\fig{\linewidth}{poster_r2}{4.8in}
+\vfill\raggedright\sm
+The steps after the turn are never in training and do not improve: games won \hl{0.47 \ar\ 0.50}. Only 22--26 of 300 updates had anything left to compare.}
 
-\textbf{It cost nothing.} Mean success 0.953 with the mask and 0.953 with standard GRPO. Random-drop: 0.928.
-
-\textbf{It is a real strategy.} Shuffle score 0.87 to 0.98. The stop split puts the whole gain in letter choice (+0.23 to +0.29) and none in STOP.
-\end{pbox}
-
-\begin{pbox}{Why: elimination}
-Dropping an attempt gives it advantage zero. It does not remove the fork from the \emph{other} attempts. There, every alternative that was tried and failed (searched branch, backward, STOP) is pushed down, and the softmax hands the probability to the move that is never in the update.
-
-\small
-\textbf{Lookup table (no shared weights).} Row ``fork after a return'': untried 0.2 $\to$ \textbf{1.0} in 3 of 3 seeds under the resume mask; success 0.58 $\to$ 1.00. A row reachable only after a resume stays exactly unchanged.
-
-\textbf{Not a side preference.} The first choice at the fork stays at chance (0.48 to 0.52 into the goal branch).
-\end{pbox}
-
-\begin{pbox}{Neutral prompt (no hint to backtrack)}
-The original prompt says to go back after DEAD. We rebuilt the start and repeated the experiment with a prompt that says only ``find the goal, choose one letter''.
-
-\small
-\begin{tabular}{@{}lcc@{}}
- & Start & {\color{masked}Resume mask} (3 seeds)\\\hline
-P(untried branch) at fork & 0.61 & \textbf{0.75 / 0.89 / 0.94}\\
-Success after a dead end & 0.37 & \textbf{0.92 / 0.93 / 0.96}\\
-Unaided success & 0.70 & \textbf{0.96 / 0.97 / 0.98}\\
-\end{tabular}
-
-Random-drop: unaided success 0.93 / 0.93 / 0.92, but P(untried) 0.94 / 0.77 / 0.95, level with or above the mask in 2 of 3 seeds. Standard (1 seed): 0.95. Again 0 kept attempts with a resume; all 4,603 kept returns to the fork failed. One seed misses our pre-set probe threshold (+0.14, needed +0.20).
-\end{pbox}
-
-\end{minipage}\hfill
-\begin{minipage}[t]{0.318\linewidth}\vspace{0pt}
-% ================================================================ column 3
-\begin{pbox}{2. Elimination restores a suppressed turn, then stops}
-\centering
-\fig{\linewidth}{fig_giveup_poster}{5.5in}
-
+% ================================================================= headline
+\posterbox[headline]{name=r3,column=15,span=22,row=16,rowspan=15}{%
+{\fontsize{46}{54}\selectfont\bfseries\chip{resume}{3}\hspace{0.3em}The resume gets stronger without ever being trained on\par}\vspace{14pt}
 \raggedright
-We trained a ``give-up'' start: at the dead end it STOPs with probability 0.996. Then the \textbf{turn mask}: no attempt with a backward move in any update.
+\hl{Resume mask:} remove every attempt that, back at the fork after a dead end, enters a branch. No recovery is ever trained on. Kept attempts still come back to the fork, and \hl{all 3,700 of them fail.} \hl{Random drop:} a control that removes the same number of attempts at random.
+\vfill
+\centering\fig{\linewidth}{poster_headline}{7.0in}
+\vfill
+\begin{tcbraster}[raster columns=3,raster column skip=20pt,raster equal height,
+  enhanced,colback=tint,colframe=tint,boxrule=0pt,arc=8pt,left=6pt,right=6pt,top=12pt,bottom=12pt,halign=center,
+  before upper={},after upper={}]
+\begin{tcolorbox}{\fontsize{24.5}{31}\selectfont\color{muted}\mbox{Untried branch at the fork}\par}\vspace{6pt}
+{\fontsize{39}{45}\selectfont\heavy 0.42\,\ar\,0.90--0.97\par}\end{tcolorbox}
+\begin{tcolorbox}{\fontsize{24.5}{31}\selectfont\color{muted}\mbox{Games won}\par}\vspace{6pt}
+{\fontsize{39}{45}\selectfont\heavy 0.68\,\ar\,0.92--0.98\par}\end{tcolorbox}
+\begin{tcolorbox}{\fontsize{24.5}{31}\selectfont\color{muted}\mbox{Mean games won: mask vs standard}\par}\vspace{6pt}
+{\fontsize{39}{45}\selectfont\heavy 0.953 = 0.953\par}\end{tcolorbox}
+\end{tcbraster}
+\vfill
+\raggedright\sm
+\hl{3 of 3 seeds.}\enspace Reads the menu (shuffle score 0.87--0.98).\enspace With a prompt that never mentions backtracking: games won 0.70 \ar\ 0.96--0.98 \textcolor{muted}{(there, random drop does as well at the fork in 2 of 3 seeds).}}
 
-\textbf{The turn comes back in 10 to 14 updates} (0.004 $\to$ 1.000, 3 of 3 seeds; a second start needs 30 to 46). Kept attempts that stop at the dead end are below average, so STOP is pushed down and ``back'' is what is left.
+\posterbox[]{name=mech,column=15,span=22,row=31,rowspan=10}{%
+\begin{minipage}[t][\tcbtextheight][t]{0.47\linewidth}\vspace{0pt}
+\ct{Why: elimination}
+\raggedright
+Each attempt is scored against its group:
+\par\vspace{9pt}
+{\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}l@{\hspace{16pt}}l@{}}
+\dotc{drop}\enspace wins & moves pushed \hl{up}\\
+\dotc{muted}\enspace kept failures & moves pushed \hl{down}\\
+\dotc{rule}\enspace removed & \hl{no push}\\
+\end{tabular}}
+\vfill
+{\fontsize{25.5}{33}\selectfont At the fork the model gives each option a probability. Stopping and walking back appear only in failed attempts, so \hl{their probabilities are pushed down}. The probabilities must add up to 1, so \hl{the probability of the untried branch goes up}, although no update ever judged it.\par}
+\vfill
+{\sm\color{muted} Negative-only reinforcement [7] on one step of a search. A lookup-table policy shows the same effect: no shared weights needed.\par}
+\end{minipage}\hfill
+\begin{minipage}[t][\tcbtextheight][t]{0.51\linewidth}\vspace{0pt}
+\centering\fig{\linewidth}{poster_elim}{7.15in}
+\vfill
+{\tiny\color{muted}\raggedright Mean of three seeds. The dead branch falls too, though it is never punished directly; we have not explained this.\par}
+\end{minipage}}
 
-\textbf{But only that one decision changes.} Success 0.50 $\to$ 0.57--0.62 (standard GRPO: 0.99). The gain is all STOP (+0.13 to +0.20); letter choice got worse (\textminus0.05 to \textminus0.10). The mask gives only 18 to 23 updates in 300 groups: once the model always turns, every kept attempt is a direct success.
+% ================================================================= right column
+\posterbox[]{name=r4,column=37,span=14,row=6,rowspan=16}{%
+\ct{\ttl{turn}{4}The turn comes back, and only the turn}
+\raggedright
+We trained a model to \hl{give up} at the dead end, then applied the turn mask.
+\vfill
+\centering\fig{\linewidth}{poster_giveup}{5.5in}
+\vfill\raggedright
+\begin{itemize}
+\item \hl{The turn comes back: 0 \ar\ 1 in 10--14 updates,} with no backtracking in training. Stopping there always fails, and going back is the only alternative.
+\item \hl{Games won rise, 0.50 \ar\ 0.57--0.62:} the model now reaches the later steps and sometimes completes them.
+\item \hl{The later steps are never trained,} so the gain stays small. Random drop reaches 0.83, standard GRPO 0.99.
+\end{itemize}
+\vfill
+{\sm\color{muted} Elimination fixes the one decision the kept attempts still face, and nothing after it.\par}}
 
-\small
-Elimination teaches only while the update still holds a worse alternative at that state. The resume mask keeps one (168 to 223 updates); the turn mask does not. Caveats: at the dead end the only alternative to STOP is ``back'', and the prompt asks for it.
-\end{pbox}
+\posterbox[dark]{name=take,column=37,span=14,row=22,rowspan=9}{%
+{\fontsize{40}{48}\selectfont\bfseries Takeaways\par}\vspace{16pt}
+\raggedright\fontsize{33}{43}\selectfont
+\begin{enumerate}[leftmargin=1.55em,itemsep=15pt,topsep=0pt,label={\color{resume}\heavy\arabic*}]
+\item \textbf{GRPO can strengthen a backtracking step it never trains on.} It works from failures alone, with no rewarded example of the step.
+\item Removing a step from training changes a decision only where kept attempts still face it.
+\item Filtering a behaviour out of training controls what is reinforced, \textbf{not what is learned}.
+\item Elimination sharpens steps the model can already take. Whether it can create new ones is untested.
+\end{enumerate}
+\vfill}
 
-\begin{pbox}{3. Which moves hold up the turn?}
-\centering
-\fig{\linewidth}{fig_stepmask_poster}{4.9in}
+\posterbox[]{name=limits,column=37,span=14,row=31,rowspan=10}{%
+\raggedright\fontsize{24.5}{31.5}\selectfont
+{\body\hl{Checks behind every claim}\par}
+\begin{itemize}[itemsep=3pt,topsep=3pt]
+\item \hl{Shuffle the menu:} we reorder the letters and check that the model's answer follows what the menu says, not a letter position.
+\item \hl{Split each gain:} we separate how much comes from stopping less and how much from choosing better moves.
+\item \hl{Lookup-table policy:} we repeat the test on a plain table with one row per position, so nothing is shared between positions.
+\end{itemize}
+\vfill
+{\body\hl{Limits}\par}\vspace{3pt}
+\hl{Model size:} one small model, Qwen2.5-0.5B. \hl{Task simplicity:} one fork with two branches. About half of all attempts win on the first try, and elimination may depend on that. Harder tasks are untested. \hl{Compute:} three seeds per setting and 300 training steps.
+\vfill
+{\body\hl{References}\par}\vspace{3pt}
+\tiny\color{muted}
+[1] Yue et al., NeurIPS 2025.\enspace [2] Abdulsalam et al., 2026.\enspace [3] Wei and Kim, ICML 2026.\enspace [4] Yang et al., 2026.\enspace [5] Yu et al., 2026.\enspace [6] Wong, Engels and Nanda, 2026.\enspace [7] Zhu et al., NeurIPS 2025.\enspace GRPO: Shao et al., 2024.}
 
-\raggedright\small
-Standard GRPO with gradient on only part of each attempt. \textbf{Before} the first backward move: the turn goes to 1.00. \textbf{From} the first backward move on: the turn falls from 0.81 to 0.00 within 25 steps in 3 of 3 seeds (its probability goes to off-menu letters). Early in training the turn is held up by the attempts that do \emph{not} backtrack.
-\end{pbox}
-
-\begin{takeaway}
-{\fontsize{40}{48}\selectfont\bfseries Takeaways}
-
-\textbf{1.} GRPO strengthened the resume (0.42 $\to$ 0.90--0.97 at the fork) with every resume attempt removed from the update, to the same final success as standard GRPO (0.68 $\to$ 0.95).
-
-\textbf{2.} The mechanism is elimination: failures push down the alternatives, and the unsampled move inherits the probability. Filtering a behaviour out of the update controls what is reinforced, not what is learned.
-
-\textbf{3.} Its limit: it needs a worse alternative in the update, and it only chooses among moves the model can already make.
-
-\small
-One model size, one task family, three seeds, two branches. The untried branch already had the largest single share at the start, so this is negative-only reinforcement (Zhu et al., 2025) sharpening a preference; the resume mask came last in a sequence of masks.
-\end{takeaway}
-\end{minipage}
-
+\end{tcbposter}
 \end{document}
-
-% Numbers on the poster: the same values as in paper/final-report.tex (Tables tab:resume and tab:giveup,
-% Sections 3 to 5), rounded to two places; sources are given there.
