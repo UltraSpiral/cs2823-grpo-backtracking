@@ -1,0 +1,293 @@
+% Four-page paper in the ICML 2026 style (icml2026.sty, icml2026.bst, references.bib).
+% Figures and tables come from:  python -m backtracking.figures_paper
+% (paper/figures/paper_*.pdf, paper/paper-tables.tex, paper/figures/paper_numbers.json).
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+% [preprint] shows the authors; switch to \usepackage{icml2026} for an anonymous submission
+% or \usepackage[accepted]{icml2026} for a camera-ready version.
+\usepackage[preprint]{icml2026}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage{xspace}
+% Names of the starting models (what each does at the fork after a return).
+\newcommand{\Stp}{\textsc{Stopper}\xspace}
+\newcommand{\Und}{\textsc{Undecided}\xspace}
+\newcommand{\Neu}{\textsc{Neutral}\xspace}
+\newcommand{\UndQ}{\textsc{Undecided}+quit\xspace}
+\newcommand{\StpQs}{\textsc{Stopper}+quit\textsubscript{16}\xspace}
+\newcommand{\StpQl}{\textsc{Stopper}+quit\textsubscript{128}\xspace}
+\newcommand{\fig}[2]{%
+  \IfFileExists{paper/figures/#2.pdf}{\includegraphics[width=#1]{paper/figures/#2.pdf}}{%
+  \IfFileExists{figures/#2.pdf}{\includegraphics[width=#1]{figures/#2.pdf}}{%
+  \fbox{\parbox[c][1in][c]{0.8\linewidth}{\centering\texttt{\detokenize{#2}.pdf} missing}}}}}
+\IfFileExists{paper/paper-tables.tex}{\input{paper/paper-tables.tex}}{\input{paper-tables.tex}}
+\definecolor{cstd}{HTML}{257DE0}\definecolor{cres}{HTML}{F47230}\definecolor{ctur}{HTML}{7A3B9C}\definecolor{cmut}{HTML}{5D6670}
+\newcommand{\yes}{$\checkmark$}
+\newcommand{\no}{\textcolor{cres}{$\boldsymbol{\times}$}}
+
+\icmltitlerunning{GRPO Strengthens a Backtracking Step It Never Trains On}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{GRPO Strengthens a Successful Backtracking Step It Never Trains On}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Marc Walden}{harvard}
+    \icmlauthor{Shlok Dholakia}{harvard}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{harvard}{Harvard University, Cambridge, MA, USA}
+  \icmlcorrespondingauthor{Marc Walden}{marcwalden@g.harvard.edu}
+
+  \icmlkeywords{reinforcement learning, GRPO, language models, backtracking, search}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Does reinforcement learning only reinforce the strategies it samples and rewards? We train Qwen2.5-0.5B with GRPO to search a hidden graph, where recovering from a dead end takes three steps: turn back, return to the fork, and resume into the untried branch. Before every update we mask each rollout that contains one of these steps. When we mask every rollout with a backward move, the model does not learn to recover (success after a dead end stays at or below 0.02). When we mask only the resume, it learns the resume anyway. From a starting model that gives the untried branch a probability below $10^{-4}$, that probability rises to 0.70--0.99 and success from 0.47 to 0.90--0.97, level with unmasked GRPO. The kept rollouts still reach the fork and fail there, which penalises every alternative to the resume. A lookup-table policy with no shared weights shows the same effect. A mask therefore protects only the states that kept rollouts never visit.
+\end{abstract}
+
+\section{Introduction}
+
+GRPO \citep{shao2024} and related methods account for much of the recent gain in language-model reasoning, but researchers disagree on whether they teach strategies or make existing ones more likely. Base models can match their RL-trained versions when sampled many times \citep{yue2025}, while other work finds that RL composes existing skills into procedures the base model does not produce \citep{yuan2026}. Whether a strategy is ``new'' is hard to settle, because a language model gives nonzero probability to almost any output.
+
+We ask a narrower question that we can enforce exactly: \emph{can GRPO strengthen a step of a strategy when no rollout containing that step is ever used in an update?} We discard such rollouts before computing the advantages and call this masking. Published analyses point to three different outcomes. GRPO's gradient contains no term for a behaviour that is absent from the batch, so it should not change \citep{yu2026}. Or it should weaken, because probability flows toward what the batch contains \citep{fan2026}. Or it could improve through shared weights, as updates on some examples move predictions on others \citep{ren2025,liu2025}. The question also matters in practice, where filtering rollouts is a way to keep unwanted behaviour out of RL. \citet{wong2026} dropped every rollout that a ground-truth monitor flagged as reward hacking from the GRPO update, and reward hacking still broke out in four of ten seeds.
+
+We study backtracking on the hidden fork graph of \citet{wei2026}, who prove for a lookup-table policy that outcome reward teaches it. Backtracking there is a chain of three decisions, so we can mask one decision at a time and read the model's exact probability for each. The answer turns out to depend on which decision we mask, because a mask removes rollouts while the states they pass through can stay in the update.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\footnotesize,
+  n/.style={circle,draw=black!75,line width=.5pt,minimum size=4.6mm,inner sep=0pt},
+  lab/.style={font=\scriptsize,text=cmut}]
+\node[n] (s) at (0,0) {}; \node[n] (f) at (0.95,0) {};
+\node[n] (a1) at (1.9,0.52) {}; \node[n] (a2) at (2.85,0.52) {}; \node[n,fill=black!22] (a3) at (3.8,0.52) {};
+\node[n] (b1) at (1.9,-0.52) {}; \node[n] (b2) at (2.85,-0.52) {}; \node[n,fill=cstd!85!black,draw=cstd!85!black] (b3) at (3.8,-0.52) {};
+\draw[line width=.5pt,black!75] (s)--(f) (f)--(a1) (a1)--(a2) (a2)--(a3) (f)--(b1) (b1)--(b2) (b2)--(b3);
+\node[lab,below=1pt] at (s.south) {start}; \node[lab] at (0.72,0.36) {fork};
+\node[lab,right=1pt] at (a3.east) {dead end}; \node[lab,right=1pt] at (b3.east) {goal};
+\draw[->,cres,line width=.9pt] (3.72,0.92) -- node[above,text=cres,font=\scriptsize\bfseries]{1 turn} (3.0,0.92);
+\draw[->,cres,line width=.9pt] (2.7,0.92) -- (1.95,0.92) -- (1.2,0.5);
+\node[text=cres,font=\scriptsize\bfseries] at (2.3,1.08) {2 return};
+\draw[->,cres,line width=.9pt] (1.0,-0.4) -- (1.68,-0.78);
+\node[text=cres,font=\scriptsize\bfseries] at (0.95,-0.82) {3 resume};
+% mask table
+\begin{scope}[xshift=5.7cm,yshift=1.02cm]
+\node[anchor=west,font=\scriptsize\bfseries] at (0,0) {Rollout};
+\node[font=\scriptsize\bfseries] at (6.7,0) {standard}; \node[font=\scriptsize\bfseries,text=ctur] at (8.0,0) {turn mask}; \node[font=\scriptsize\bfseries,text=cres] at (9.5,0) {resume mask};
+\draw[black!35,line width=.4pt] (0,-0.2)--(10.3,-0.2);
+\foreach \y/\t/\a/\b/\c in {
+  -0.48/{goal branch first: wins}/\yes/\yes/\yes,
+  -0.90/{dead end, then STOP}/\yes/\yes/\yes,
+  -1.32/{dead end, back to the fork, fails there}/\yes/\no/\yes,
+  -1.74/{dead end, back to the fork, \textbf{enters the untried branch}}/\yes/\no/\no}{
+  \node[anchor=west,font=\scriptsize] at (0,\y) {\t};
+  \node[font=\scriptsize] at (6.7,\y) {\a}; \node[font=\scriptsize] at (8.0,\y) {\b}; \node[font=\scriptsize] at (9.5,\y) {\c};}
+\end{scope}
+\end{tikzpicture}
+\caption{The task and the masks. \emph{Left:} the model does not know which branch holds the goal and learns a node's status only on arrival. A recovery takes three decisions. \emph{Right:} which rollouts enter the update ($\checkmark$) or are discarded ($\times$). The turn mask discards every rollout with a backward move. The resume mask discards only rollouts that enter the second branch. Rollouts that return to the fork and stop, walk back to the start, or re-enter the searched branch are kept.}
+\label{fig:task}
+\end{figure*}
+
+\section{Setup}
+
+\paragraph{Task.} One branch of the graph in Figure~\ref{fig:task} ends in the goal and the other in a dead end, chosen at random. At each step the model sees its current node, a status (\texttt{OPEN}, \texttt{DEAD} or \texttt{GOAL}), the moves left, and a menu of incident edges with their direction and destination, for example \texttt{A=forward to 70, B=forward to 78, C=backward to 63, ..., G=STOP}. It answers with one letter. We read the next-token distribution restricted to the seven letters, so every decision has an exact probability. Node names and letter order are redrawn for every graph. The reward is $\mathbf{1}\{\text{goal}\}-0.01\cdot\text{moves}$ with a budget of 14 moves. A policy that never backtracks succeeds half the time.
+
+\paragraph{Model and starting models.} We fine-tune all weights of Qwen2.5-0.5B \citep{qwen2025}. The base model cannot play the game, so each \emph{starting model} is the base model after 960 supervised steps on the move format: forward paths, the walk back from the goal, and STOP. No example contains a dead end. So nothing trains what a starting model does after a dead end, and this varies with the supervised seed (Appendix Table~\ref{tab:starts}). We use three and name them after what they do at the fork after a return. \Stp turns back with probability 0.81, returns to the fork, and then chooses STOP with probability 0.9994. The untried branch has probability $7\times10^{-5}$, below both the searched branch and the backward edge. \Und spreads its probability (untried 0.42, searched 0.18, backward 0.39). \Neu comes from the same recipe with a prompt that never mentions backtracking (untried 0.61).
+
+\paragraph{GRPO and masks.} A group is 48 rollouts of one graph sampled at temperature 1.7. Advantages are rewards standardised within the group. The loss is the clipped-ratio objective without a KL term, one AdamW step per group (learning rate $3\times10^{-6}$), 300 groups, three seeds per arm. A mask removes rollouts \emph{before} the group mean and spread are computed, so they contribute nothing to the update. The \textbf{turn mask} removes every rollout with a backward move. The \textbf{resume mask} removes every rollout that enters a branch from the fork after having entered the other one, whether or not it then reaches the goal. \textbf{Random drop} removes as many rollouts as the resume mask would, chosen at random, to separate the missing behaviour from the missing data.
+
+\paragraph{Measurements.} We evaluate at temperature 1 on 128 held-out graphs, four rollouts each. \emph{Unaided success} is the goal rate, and \emph{success after a dead end} is the goal rate among rollouts that reached the dead end. The \emph{fork probe} walks the model to the dead end and back and reads its probabilities at the fork. We run three checks. We replay all saved training rollouts to confirm what each update kept. We rescore states with the menu reordered and require that the model follows the menu's content and ignores letter position (score $\ge 0.7$ on a 0--1 scale. Every resume-mask run scores above 0.86, and we flag the one run that fails). And we repeat the masks on a lookup-table policy with one independent row of logits per state, the setting of the theory \citep{wei2026}.
+
+\section{Results}
+
+\begin{figure*}[t]
+\centering
+\fig{0.9\textwidth}{paper_main}
+\caption{\Stp under four training conditions (thin lines are seeds, thick lines the mean). The turn mask leaves recovery near zero. The resume mask, which never updates on a rollout that enters the untried branch, tracks unmasked GRPO.}
+\label{fig:main}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\small
+\caption{Last evaluation (step 300) for seeds 42 / 43 / 44, mean success in brackets. ``Untried'' is the fork probe's probability of the untried branch. ``Updates'' counts the groups, of 300, that produced a gradient step. \Neu uses the neutral prompt and has one standard run.}
+\label{tab:main}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Start & Condition & Untried & Success after a dead end & Unaided success & Updates\\
+\midrule
+\TableMainRows
+\midrule
+\TableNeutralRows
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\paragraph{With every backward move masked, only the turn changes.} Unmasked GRPO teaches \Stp to recover. Unaided success rises from 0.47 to 0.97, 0.96 and 0.96, and success after a dead end from 0.01 to 0.91--0.95 (Figure~\ref{fig:main}). Under the turn mask, success stays at 0.47--0.51 and success after a dead end at 0.01--0.02. The turn did change. The probability of turning back at the dead end rose from 0.81 to 1.00 in all three seeds, although none of the 19,887 kept rollouts contains a backward move. The mask keeps rollouts that stop at the dead end, and they score below the group mean, so GRPO penalises STOP there and the backward letters absorb its probability. Once the model always turns, the mask discards every dead-end rollout. The kept rollouts are then nearly all first-try wins with equal reward, and only 22--26 of 300 groups produced an update. No kept rollout reaches the fork after a return, and the decision there barely moves: STOP keeps 0.97--0.99 of the probability, the untried branch ends at 0.005--0.016, and 89--92\% of dead-end rollouts still end in STOP. A replication with separate code and starting models found the same in 12 turn-masked runs (Appendix~\ref{app:other}).
+
+\paragraph{With only the resume masked, the resume is learned.} The resume mask moves the cut one decision later. Under it, \Stp's probability of entering the untried branch at the fork rose from $7\times10^{-5}$ to 0.70, 0.99 and 0.84, and unaided success from 0.47 to 0.90, 0.97 and 0.95 (mean 0.941, against 0.962 for unmasked GRPO, Table~\ref{tab:main}). In the replay, the mask discarded all 15,543 sampled rollouts that contain a resume, and none of the 27,657 kept rollouts enters both branches. At the sampling temperature \Stp already takes the resume in 3--7\% of rollouts during the first ten groups, so the model does sample the behaviour, but no update uses it. The result repeats on \Und (untried 0.42 $\to$ 0.90--0.97, success 0.68 $\to$ 0.92--0.98, mean 0.953 for both the mask and unmasked GRPO) and on \Neu with the neutral prompt (success 0.70 $\to$ 0.96--0.98). Random drop does about as well as the mask on every start (its mean success is 0.02--0.05 lower), so GRPO does not need the resume rollouts and discarding them costs nothing we can measure.
+
+\begin{figure*}[t]
+\centering
+\fig{0.95\textwidth}{paper_mech}
+\caption{\emph{Left, middle:} probabilities at the fork after a return, before GRPO and after 300 steps under the resume mask. On \Und every option that appears in a kept rollout falls and the masked option rises. On \Stp, STOP falls and most of its probability moves to the masked option. \emph{Right:} the turn mask on \Stp with a fraction of the masked rollouts let through. Leak 0 is the turn mask and leak 1 is unmasked GRPO.}
+\label{fig:mech}
+\end{figure*}
+
+\paragraph{Why: the alternatives are eliminated.} Across the three masked runs on \Stp, 5,001 kept rollouts were back at the fork after the dead end, and all of them failed: 3,221 walked back toward the start, 936 re-entered the searched branch, 820 stopped (24 others ran out of moves or chose an invalid letter). Each of those choices sits in a failed rollout, which scores below every successful rollout in its group, so GRPO penalises it. It never penalises the untried branch (Figure~\ref{fig:mech}).
+
+For a policy with one logit $z_{s,b}$ per state $s$ and action $b$, the first-order GRPO update makes this exact. Let rollout $i$ have advantage $A_i$ and $T_i$ moves. Then
+\begin{equation}
+\frac{\partial J}{\partial z_{s,b}} \;=\; \sum_{(i,t)\,:\,s_{i,t}=s} \frac{A_i}{T_i}\,\bigl(\mathbf{1}\{a_{i,t}=b\}-\pi(b\mid s)\bigr),
+\label{eq:grad}
+\end{equation}
+where the sum runs over the kept visits to $s$. A failing visit that chose $b$ lowers $z_{s,b}$ and raises every other logit at $s$ in proportion to that action's current probability. The masked action never appears as $a_{i,t}$ in a kept rollout, so it only ever receives the second term. At the fork after a dead end the kept visits all come from failed rollouts, whose advantage is negative whenever the group also contains a success, so its logit rises. The language model has no separate logit per state, so Equation~\ref{eq:grad} is only a guide there, and the lookup-table control is the test of whether shared weights change the picture. On \Und all three alternatives fall and the untried branch takes their probability. On \Stp, STOP held 0.9994 and goes to zero. Most of it moves to the untried branch and the rest (0.00--0.29) to the backward edge. The model does more than unlearn STOP. \Stp with STOP forbidden reaches 0.66, whereas the masked runs end at 0.90--0.97, and among the non-STOP options the untried branch goes from the least likely to the most likely. A hybrid policy that takes STOP from one checkpoint and the choice among letters from the other attributes $+0.28$ to $+0.33$ of \Stp's gain to stopping less and $+0.15$ to $+0.18$ to choosing better. On \Und, which almost never stops, the whole gain is in the choice among letters ($+0.23$ to $+0.29$). The lookup-table policy shows the same thing with no shared weights. Under the resume mask its fork row moved to the untried branch in three of three seeds and success reached 1.00, while the tracked row that is reached only after a resume kept its initial values exactly (Appendix~\ref{app:tabular}). \citet{zhu2025} showed that negative samples alone can train a reasoning model. Here that effect acts on one decision, as it did on the turn under the turn mask.
+
+\paragraph{The boundary is whether kept rollouts visit the state.} Under the turn mask no kept rollout reaches the fork after a return, and the model keeps stopping there. Under the resume mask thousands do, and the model learns the resume. We tested this boundary by leaking a fraction of the turn-masked rollouts into the update (Figure~\ref{fig:mech}, right). With 1\% leaked, about 80 rollouts per run, one seed learned to recover (success 0.75), one did not move (0.51), and the third (0.58) fails the menu-shuffle check. With 5\%, about 400 rollouts, all three recovered (0.80--0.85), and with 20\% two of three reached the range of unmasked GRPO.
+
+One more starting model looks like a counterexample. \UndQ is \Und trained further to stop at the dead end, and on it the turn mask restores the turn within 10--14 updates and raises success from 0.50 to 0.57--0.62, more than the same mask achieved on \Stp. The starting model accounts for the difference. \UndQ inherits from \Und a fork policy that sometimes resumes, so a restored turn is followed by some recoveries (success after a dead end 0.22--0.31). With the same stopping habit installed on \Stp, the turn also returns, but \Stp has no resume behind it and success after a dead end ends at 0.05--0.16 (Appendix~\ref{app:giveup}). In both cases the gain comes from stopping less. The choice among moves after the turn did not improve.
+
+\section{Discussion}
+
+Masking a step out of GRPO removes its reward but leaves the pressure on its competitors. The step still changes wherever kept rollouts visit its state, in the direction set by the failures of the other options. A mask freezes only the states that the model reaches through the masked step. Of the three predictions, ``no change'' holds to within a few percent for those unreachable states (with one exception below) and fails for the masked decision itself. We saw no suppression of the masked step, and nothing that needs shared weights, since the lookup table shows the same effects. This gives rollout filtering one concrete failure route. A filtered behaviour can still grow if its alternatives look bad in the rollouts that remain, and in our leak experiment a filter that missed 5\% of the behaviour protected very little.
+
+\paragraph{Limitations.} We tested one 0.5B model on one small graph with three seeds per condition. The masked decision has four options, and with two branches ruling out the searched one leaves only the untried one. With many options, penalising the sampled alternatives need not concentrate probability on the right action. ``Never trained on'' is also weaker than ``absent''. \Stp gives the resume probability $7\times10^{-5}$ at temperature 1, yet takes it in a few percent of rollouts at the sampling temperature, and the supervised stage taught every move involved in other contexts. Elimination chose among moves the model could already produce. Starting models differ by supervised seed, and only \Stp has every condition. In one give-up variant the STOP probability at the fork fell although no kept rollout visited that state (Appendix~\ref{app:giveup}), and we have not explained this one change at an unvisited state. We did not test larger models, longer decision chains, or tasks without discrete states.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+\newpage
+\appendix
+\onecolumn
+
+
+\section{Starting Models and Training Details}
+\label{app:starts}
+
+\begin{table}[h]
+\centering\small
+\caption{What each starting model does before GRPO (temperature 1, 512 rollouts, with probabilities read exactly at the forced state). ``Returns'' is the share of dead-end rollouts that get back to the fork. The fork probe was not recorded for \UndQ, which is \Und after 128 further supervised steps.}
+\label{tab:starts}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Start & How it was made & Success & After a dead end & P(turn) & Returns & Fork: untried / searched / back / STOP\\
+\midrule
+\Stp & 960 supervised steps, seed 45 & 0.469 & 0.011 & 0.811 & 0.79 & 0.00007 / 0.0003 / 0.0002 / 0.9994\\
+\Und & same recipe, seed 43 & 0.684 & 0.447 & 0.995 & 0.96 & 0.417 / 0.183 / 0.394 / 0.006\\
+\Neu & same recipe, neutral prompt, seed 47 & 0.697 & 0.373 & 0.991 & 0.85 & 0.611 / 0.083 / 0.266 / 0.040\\
+\UndQ & \Und + ``at the dead end, STOP'' (128 steps) & 0.496 & 0.000 & 0.004 & -- & not recorded\\
+\StpQs & \Stp + the same habit (16 steps) & 0.455 & 0.000 & 0.002 & -- & 0.0001 / 0.0000 / 0.0000 / 0.9999\\
+\StpQl & \Stp + the same habit (128 steps) & 0.531 & 0.000 & 0.000 & -- & 0.0000 / 0.0000 / 0.0000 / 1.0000\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Supervised stage.} We train starting models on forward paths to the goal, the walk back from the goal to the start, STOP at the end, and an early STOP on every eighth graph. No example contains a \texttt{DEAD} leaf, so behaviour after a dead end is whatever the model generalises to, and Table~\ref{tab:starts} shows how much this varies. \Und is the only one of five candidates with the original prompt that passed the menu-shuffle check and had nonzero success after a forced turn. We picked \Neu from five neutral-prompt candidates by a rule we fixed before measuring them (menu-shuffle score at least 0.7, valid letters at least 0.85, back at the fork in at least half of the dead-end rollouts, success after a dead end at most 0.70). We widened the pool from three seeds to five after the first candidate failed, and only seed 47 qualified. \Stp is the only starting model whose weights we still hold, which is why it is the one with every condition.
+
+\paragraph{Prompts.} The original prompt tells the model to take backward edges after \texttt{DEAD} and try the other branch. The neutral prompt says only ``Find the hidden goal leaf. Choose exactly one letter from the current menu. G means STOP.'' We trained, ran and evaluated \Neu with the neutral prompt.
+
+\paragraph{GRPO.} Full-parameter updates, AdamW, learning rate $3\times10^{-6}$, weight decay 0.01, gradient clipping at norm 1, ratio clip $[0.8, 1.2]$, no KL term, 48 rollouts per group at temperature 1.7, each rollout's loss averaged over its moves. A group with fewer than two kept rollouts, or with identical kept rewards, gives no update. Evaluation every 25 groups. Graph seeds depend only on the GRPO seed and group index, so conditions with the same seed train on the same graphs and are paired. All reported runs used an NVIDIA A100. Earlier runs of standard GRPO and the turn mask on \Stp on an A40 ended at the same level (success 0.97 / 0.91 / 0.98 and 0.51 / 0.50 / 0.47).
+
+\section{Resume Mask: Per-Run Detail}
+\label{app:resume}
+
+\begin{table}[h]
+\centering\small
+\caption{The fork probe and two side measures at the last evaluation, seeds 42 / 43 / 44. P(turn) is the probability of a backward letter at the dead end, and $\lambda$ is the menu-shuffle score on return states.}
+\label{tab:fork}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Start & Condition & Untried & Searched & Back to start & STOP & P(turn) & $\lambda$\\
+\midrule
+\TableForkRows
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Replay of every training rollout under the resume mask. ``At fork'' counts kept rollouts that returned to the fork after the dead end, split by their next move there.}
+\label{tab:replay}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
+\toprule
+ & & & \multicolumn{1}{c}{Contain a} & & \multicolumn{1}{c}{Kept, contain} & \multicolumn{5}{c}{Kept rollouts back at the fork after the dead end} & \\
+\cmidrule(lr){7-11}
+Start & Seed & Sampled & resume & Kept & a resume & Total & Back to start & Searched branch & STOP & Other & Reached goal\\
+\midrule
+\TableReplayRows
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Side effects.} The kept rollouts that contain a turn and a return all fail, so the mask also penalises those two steps. On \Stp the turn probability fell from 0.81 to 0.63 in one seed and ended at 0.85--0.89 in the others, with the lost mass on off-menu letters. In free search the model still turns, one wasted move later. On \Und the turn stayed at 0.99 or above. Unmasked GRPO and random drop move this probe at least as much (down to 0.18 and 0.43 in one seed each, Table~\ref{tab:fork}), so the effect is not specific to the mask.
+
+\paragraph{Stopping less versus choosing better.} A hybrid policy that takes its STOP probability from one checkpoint and its choice among the other letters from another splits a gain into the two parts. On \Und the resume mask's gain is entirely in the letters ($+0.23$, $+0.28$, $+0.29$, with the STOP part at most $+0.003$). On \Stp, which stops at the fork, both parts are present: the three seeds gain $+0.28$, $+0.32$ and $+0.33$ from STOP and $+0.15$, $+0.18$ and $+0.15$ from the letters, and unmasked GRPO splits the same way ($+0.27$ to $+0.32$ and $+0.17$ to $+0.23$). \Stp with STOP forbidden scores 0.664.
+
+\section{Leaky Turn Mask}
+
+\begin{table}[h]
+\centering\small
+\caption{Leaky turn mask on \Stp, last evaluation, seeds 42 / 43 / 44. Each rollout with a backward move is kept with probability ``leak'' by an independent coin. About 7,500 of a run's 14,400 rollouts contain a backward move.}
+\label{tab:leak}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Leak & Backtracking rollouts kept & Unaided success & After a dead end & P(turn) & Updates\\
+\midrule
+\TableLeakRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+We checked the implementation by confirming that leak 0 returns exactly the turn mask's kept set and leak 1 exactly unmasked GRPO's. P(turn) is the first-move probe of Table~\ref{tab:fork}. In free search at least 0.99 of dead-end rollouts turn back in every run. At leak 0.01, seed 44 scores 0.44 on the menu-shuffle check for return states and lost success late in training (0.76 at groups 250--275, 0.58 at 300), so we draw no positive conclusion from it. Every run at leak 0.05 and above scores above 0.88.
+
+\section{Give-Up Starting Models}
+\label{app:giveup}
+
+\begin{figure}[h]
+\centering
+\fig{0.8\linewidth}{paper_giveup}
+\caption{The turn mask applied to starting models that were trained to stop at the dead end. The turn returns in every case. What follows the turn depends on the model the habit was installed on.}
+\label{fig:giveup}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\caption{Give-up starting models under the turn mask: value before GRPO $\to$ last evaluation for seeds 42 / 43 / 44.}
+\label{tab:giveup}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Start & P(turn) at the dead end & Unaided success & Success after a dead end & Updates\\
+\midrule
+\TableGiveupRows
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\UndQ stops at the dead end with probability 0.996. If we force one backward move, it then reaches the goal in 0.60 of probes, because the rest of \Und's behaviour is intact. The same probe on the two \Stp-based models gives 0.00. Under the turn mask its turn returned in 10--14 updates, and its gain in success is all in the STOP decision ($+0.13$ to $+0.20$) with a loss in the choice among letters ($-0.05$ to $-0.10$): the forced-turn probe fell from 0.60 to 0.25--0.48, so the moves after the turn got somewhat worse while they were out of training. \StpQl is saturated (STOP probability 1.000000 at the dead end) and its turn reappeared between about group 75 and group 200. \StpQs stops with probability 0.998, close to \UndQ's 0.996, and is the fairer comparison. For \StpQs we predicted before the runs that success would end below 0.55. It ended at 0.55, 0.56 and 0.49. Part of that came from a change we did not predict: the STOP probability at the fork after a return fell from 0.9999 to 0.21--0.48, although no kept rollout visits that state. Penalising STOP after \texttt{DEAD} at the leaf appears to have generalised to STOP after \texttt{DEAD} at the fork. On \StpQl the fork changed little (STOP 0.92--1.00 at the end). Under the plain turn mask on \Stp it fell only to 0.97--0.99.
+
+\section{Lookup-Table Control}
+\label{app:tabular}
+
+The lookup-table policy has one independent row of logits per observable state and is trained on its own rollouts with the same group size, masks and reward (2,000 groups). Under the turn mask its dead-end row moved to ``turn back'' (0.05 $\to$ 1.00) and every row that is reached only after a backward move stayed bit-for-bit unchanged. Under the resume mask, from a fork row of untried 0.2, searched 0.2, backward 0.2 and STOP 0.4, the row went to untried 1.000 in three of three seeds and success from 0.578 to 1.000. The tracked row that is reached only after a resume kept its initial values. So a policy in which states share nothing reproduces both effects.
+
+\section{Independent Replication}
+\label{app:other}
+
+The second author ran the turn mask with separate code and separately trained starting models (192 groups, three seeds per condition). The measure was the probability that the move after a turn continues the retreat. In the four comparisons where unmasked GRPO learned it (two starting models, each under two reward scorings, with mean gains of $+24$ to $+66$ points), the turn-masked runs changed by $-5.5$ to $+0.0$ points on average, and by $-3.2$ points pooled over those 12 runs (95\% interval $[-11.4, +5.0]$). These four comparisons were selected after the runs. Under the decision rules fixed in advance, each comparison alone was inconclusive across seeds. In the same study unmasked GRPO carried over to graphs with two forks that it never trained on (goal rate 0.001 $\to$ 0.48--0.51). Only one of the four starting models there passes our menu-shuffle threshold after \texttt{DEAD}, so we treat this as supporting evidence.
+
+\end{document}
