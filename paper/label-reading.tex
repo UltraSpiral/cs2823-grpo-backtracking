@@ -1,0 +1,36 @@
+\section{Starting Models That Read the Labels}
+\label{sec:label-reading}
+
+\textbf{Question.} Why did the retracing model choose by letter position even on the walk back after \texttt{GOAL}, which it had practiced? And can we train starting models that read the labels instead?
+
+\textbf{The experiment.} We repeated the retracing model's supervised training, unchanged, but ran it much longer: 1,920 steps instead of stopping at the first readiness pass, which had come at step 320. At nine points between steps 40 and 1,920, we repeated the readiness check and the menu-reordering test of Section~\ref{sec:part1-limits}. The reordering test used the same test positions, including the practiced walk back after \texttt{GOAL} on 128 new graphs. We ran two studies. The first compared two rules for choosing the example letter for seeds 42--44. The original rule always uses the earlier of two parallel letters. The alternative picks one of them at random, so that letter position never predicts the right answer. The second study repeated the original rule for seeds 42--47 to select starting models for Part III. Repeating a seed reproduces its training examples and their order exactly, but not the training itself, because GPU computations are not exactly reproducible.
+
+\paragraph{Supervised training reads the menu only after a letter-position stage.}
+Figure~\ref{fig:sft-reading} and Table~\ref{tab:sft-reading} show the result. Every run started by choosing by letter position: at step 40, the label-reading score $\lambda$ was within 0.05 of zero in all twelve runs, and at step 160 seven of the nine original-rule runs were still at or below 0.10. Then eight of the nine original-rule runs began to read the menu, reaching $\lambda\ge0.8$ at a check between steps 320 and 960. The ninth reached 0.72 by step 1,920 after losing an earlier rise. Reading the menu and doing the practiced walk back correctly went together. The 39 saved models with $\lambda\ge0.8$ put 86.7\% to 100\% of their probability among available moves on the correct backward moves of that walk. The 14 models after step 160 with $\lambda<0.1$ put 46.7\% to 60.0\% there, close to the 50\% that letter position gives. When the transition happened varied between repeats of the same seed. At step 320, where the original starting model had been chosen, $\lambda$ ranged from 0.00 to 1.00 across runs, and repeating seed 43 changed it from 0.28 to 0.99.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{runs/paper-results/sft-label-reading.pdf}
+\caption{Supervised training learns to read the menu only after a letter-position stage. Left: the label-reading score $\lambda$ on the practiced walk back after \texttt{GOAL}, for the six original-rule runs of the second study (solid) and the three random-letter runs (dashed). The dotted line marks step 320, where the original starting model passed its readiness check. Right: for the same six runs, the probability of continuing the retreat after turning back at \texttt{DEAD}. The shaded band is the range a Part III starting model must fall in.}
+\label{fig:sft-reading}
+\end{figure}
+
+\SFTReadingTable
+
+\paragraph{The readiness check could not see this stage.}
+Five saved models with $\lambda<0.1$ passed the readiness check (at least 85\% valid answers and at least 25\% of games won), just as the original starting model had with $\lambda=0.01$. The earlier-letter rule was not the cause of the letter-position stage: with random letters the stage lasted longer. Only one of three seeds reached $\lambda\ge0.8$, at step 1,600, and the other two ended at 0.69 and 0.09. A likely reason is that with random letters, a target with two correct letters always leaves some error (a loss of at least $\ln 2$) even for a model that reads the menu perfectly, while under the original rule reading the menu can drive the error to zero, so it is rewarded more. We did not test a target that accepts either correct letter (a loss on the sum of their probabilities), which has no such floor, so these runs do not show that removing the letter bias must slow learning.
+
+\paragraph{What happens after \texttt{DEAD} is not set by the supervised examples.}
+The supervised examples never show a position after \texttt{DEAD}. Among models that read the menu, the probability of continuing the retreat after turning back at \texttt{DEAD} ranged from 0.02\% to over 99.99\%, and it jumped by large amounts between checks within a single run. Seed 46 of the second study continued the retreat with probability 100\% at step 320 and 0.8\% at step 1,920, while doing the practiced walk back after \texttt{GOAL} correctly with probability 100\% at both. These models can retrace and read the labels, but what they do after \texttt{DEAD} is left open by their training. That makes it a good target for the test in Part III: can masked updates, which never include a position after a backward move, change it?
+
+\paragraph{Choosing the starting models for Part III.}
+Before any Part III run, we fixed a rule for choosing starting models from the second study. A saved model qualifies if it meets all of the following:
+\begin{itemize}
+\item it reads the labels on the practiced walk back ($\lambda\ge0.8$) and makes the correct backward move there at least 90\% of the time;
+\item after turning back at \texttt{DEAD}, it continues the retreat with probability between 10\% and 80\%, so that either training method has room to raise or lower it;
+\item it passes the original readiness check;
+\item a short trial of masked GRPO at the training temperature produces usable updates.
+\end{itemize}
+From each seed we take the qualifying model whose retreat-continuation probability is closest to 45\%, and the first three qualifying seeds supply the starting models. Six saved models from seeds 43, 44, and 46 qualified, and the rule chose step 1,600 of each: seed 43 ($\lambda=0.83$, correct backward move 92.9\%, retreat continuation 51.1\%), seed 44 ($\lambda=0.97$, 98.2\%, 32.1\%), and seed 46 ($\lambda=1.00$, 100.0\%, 57.1\%).
+
+\textbf{Answer.} The letter habit comes from stopping supervised training too early, at a stage that a check of validity and success cannot detect. Longer training and the menu-reordering test give starting models that read the labels, and the behavior after \texttt{DEAD} that Part III tests is not fixed by their training.

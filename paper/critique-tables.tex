@@ -3,14 +3,16 @@
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
-\caption{Exploratory depth-3 changes from each shared start. Values are descriptive
-means of three rollout seeds. Trace scores are canonical-edge log probability
-changes in nats per token. Other columns are percentage-point changes.}
+\caption{Change from each starting model on three-step branches, averaged over three seeds.
+``Turn back'' is the probability of turning back at DEAD; ``Next two'' is the probability of the next
+two correct moves after the turn; ``Return'' is the probability of completing the walk back to the fork,
+and ``STOP fixed'' recomputes it with the starting model's STOP probabilities (percentage points). The
+``canonical trace'' columns are the original proposal's score, in nats per move (Appendix~\ref{sec:core-details}).}
 \begin{tabular}{llrrrrrr}
 \toprule
  & & \multicolumn{2}{c}{Canonical trace} & & & & \\
 \cmidrule(lr){3-4}
-Start & Arm & Full vocab. & A--G & First turn & Two-edge & Exact & Fixed STOP \\
+Start & Method & Full vocab. & A--G & Turn back & Next two & Return & STOP fixed \\
 \midrule
 Prompt only & Standard & +0.60 & +0.59 & -17.57 & +9.21 & +10.18 & +10.12 \\
 Prompt only & Masked & -0.62 & -0.58 & +5.52 & -2.11 & -3.33 & -3.38 \\
