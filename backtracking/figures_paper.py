@@ -1,6 +1,6 @@
 """Figures and numbers for the four-page paper (paper/paper.tex).
 
-Reads finished runs under runs/runpod (exp1, exp1-pilot, p7, p9) and writes to paper/figures:
+Reads finished runs under runs/runpod (exp1, p7, p9) and writes to paper/figures:
 
   paper_main      start B: unaided success and success after a dead end for the four arms, and the
                   fork probe under the resume mask
@@ -114,8 +114,29 @@ def replay(run):
     return dict(count)
 
 
+def fonts():
+    """Register Avenir Next where the system has it; otherwise matplotlib's default font is used."""
+    source = Path('/System/Library/Fonts/Avenir Next.ttc')
+    if not source.exists():
+        return
+    try:
+        import tempfile
+        from fontTools.ttLib import TTCollection
+        from matplotlib import font_manager
+        cache = Path(tempfile.gettempdir()) / 'paper-fonts'
+        cache.mkdir(exist_ok=True)
+        for face in TTCollection(source).fonts:
+            name = face['name'].getDebugName(4)
+            if name in ('Avenir Next Regular', 'Avenir Next Medium', 'Avenir Next Demi Bold'):
+                target = cache / (name.replace(' ', '') + '.ttf')
+                if not target.exists():
+                    face.save(target)
+                font_manager.fontManager.addfont(str(target))
+    except Exception as error:  # the figures still render in the fallback font
+        print('font setup skipped:', error)
+
+
 def style(plt):
-    from backtracking.figures_poster import fonts
     fonts()
     plt.rcParams.update({
         'font.family': 'sans-serif', 'font.sans-serif': ['Avenir Next', 'Avenir', 'Helvetica Neue', 'Helvetica'],
@@ -239,6 +260,7 @@ def leak_panel(ax, data):
     ax.set_yticks([0, .25, .5, .75, 1])
     ax.set_yticklabels(['0', '', '0.5', '', '1'])
     ax.set_xlabel('share of masked rollouts let through')
+    ax.set_ylabel('success at step 300', labelpad=2)
     ax.set_title('Leaky turn mask, Stopper', loc='center')
     ax.legend(loc='lower right', frameon=False, handlelength=1.2, borderaxespad=.1, labelspacing=.25)
 
@@ -247,7 +269,7 @@ def mech_figure(plt, data, out):
     """Fork options under the resume mask for starts B and A', and the leaky turn mask on start B."""
     from matplotlib.lines import Line2D
     fig = plt.figure(figsize=(6.5, 1.6))
-    outer = fig.add_gridspec(1, 2, width_ratios=(1.72, 1), wspace=.17, left=.135, right=.995, bottom=.2, top=.8)
+    outer = fig.add_gridspec(1, 2, width_ratios=(1.72, 1), wspace=.22, left=.135, right=.995, bottom=.2, top=.8)
     inner = outer[0].subgridspec(1, 2, wspace=.1)
     left, middle, right = fig.add_subplot(inner[0]), fig.add_subplot(inner[1]), fig.add_subplot(outer[1])
     fork_panel(left, data['B']['resume'], 'Stopper, resume mask', True)

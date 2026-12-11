@@ -672,7 +672,7 @@ def check_random_reward():
         before = [(episode.reward, episode.success, len(episode.trace)) for episode in episodes]
         backward = [i for i, episode in enumerate(episodes) if episode.backward]
         coins = coin_rewards(seed, 5, len(episodes))
-        for arm in ARMS:
+        for arm in ('standard', 'masked', 'random-drop'):  # the counts below hold for the turn-mask arms
             real = select(episodes, arm, Random(f'drop:{seed}'))
             fake = select(episodes, arm, Random(f'drop:{seed}'), coins)
             retained = real[0]
