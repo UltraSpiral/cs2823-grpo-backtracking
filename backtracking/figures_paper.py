@@ -376,22 +376,26 @@ def numbers(data, out, with_replay=True):
 def tables(data, table, out):
     """LaTeX tables for paper/paper.tex, written as macros so the text file holds no table numbers."""
     def trio(rows, pick, digits=2):
-        return ' / '.join(f'{pick(r):.{digits}f}' for r in rows) if rows else '--'
+        """Mean over seeds."""
+        return f'{fmean(pick(r) for r in rows):.{digits}f}' if rows else '--'
+
+    def spread(rows, pick, digits=2):
+        """Mean over seeds."""
+        return f'{fmean(pick(r) for r in rows):.{digits}f}'
 
     def block(name, label, arms):
         first = table[f'{name}/resume'][0]['start']
         small = first['fork']['untried'] < .001
         lines = [f"{label} & before GRPO & {'$<10^{-4}$' if small else format(first['fork']['untried'], '.2f')} & {first['after_dead']:.2f} & "
-                 f"{first['success']:.2f} & --\\\\"]
+                 f"{first['success']:.3f} & --\\\\"]
         for arm, text in arms:
             rows = table[f'{name}/{arm}']
             if not rows:
                 continue
-            probe = trio(rows, lambda r: r['end']['fork']['untried']) if rows[0]['end']['fork'] else '--'
-            mean = fmean(r['end']['success'] for r in rows)
-            lines.append(f" & {text} & {probe} & {trio(rows, lambda r: r['end']['after_dead'])} & "
-                         f"{trio(rows, lambda r: r['end']['success'])} ({mean:.3f}) & "
-                         f"{'/'.join(str(r['active']) for r in rows)}\\\\")
+            probe = spread(rows, lambda r: r['end']['fork']['untried']) if rows[0]['end']['fork'] else '--'
+            lines.append(f" & {text} & {probe} & {spread(rows, lambda r: r['end']['after_dead'])} & "
+                         f"{spread(rows, lambda r: r['end']['success'], 3)} & "
+                         f"{fmean(r['active'] for r in rows):.0f}\\\\")
         return '\n'.join(lines)
 
     arms = (('standard', 'standard'), ('resume', 'resume mask'), ('drop', 'random drop'))
@@ -403,11 +407,11 @@ def tables(data, table, out):
     for level, rows in sorted(data['leak'].items()):
         key = f'leak/{level:g}'
         t = table[key]
-        kept = (' / '.join(str(r['replay']['kept_backward']) for r in t) if t and 'replay' in t[0] else
-                ('0 / 0 / 0' if level == 0 else 'all'))
+        kept = (f"{fmean(r['replay']['kept_backward'] for r in t):.0f}" if t and 'replay' in t[0] else
+                ('0' if level == 0 else 'all'))
         leak.append(f"{level:g} & {kept} & {trio(t, lambda r: r['end']['success'], 3)} & "
                     f"{trio(t, lambda r: r['end']['after_dead'], 3)} & {trio(t, lambda r: r['end']['turn'], 2)} & "
-                    f"{'/'.join(str(r['active']) for r in t)}\\\\")
+                    f"{fmean(r['active'] for r in t):.0f}\\\\")
 
     giveup = []
     for name, label in (('D', '\\UndQ'), ('BD', '\\StpQs'), ('BD128', '\\StpQl')):
@@ -418,16 +422,16 @@ def tables(data, table, out):
         giveup.append(f"{label} & {s['turn']:.3f} $\\to$ {trio(t, lambda r: r['end']['turn'])} & "
                       f"{s['success']:.3f} $\\to$ {trio(t, lambda r: r['end']['success'], 3)} & "
                       f"{s['after_dead']:.3f} $\\to$ {trio(t, lambda r: r['end']['after_dead'], 3)} & "
-                      f"{'/'.join(str(r['active']) for r in t)}\\\\")
+                      f"{fmean(r['active'] for r in t):.0f}\\\\")
 
     rep = []
     for name, label in (('B', '\\Stp'), ('A', '\\Und'), ('N', '\\Neu')):
-        for r in table[f'{name}/resume']:
-            c = r['replay']
-            other = c['kept_at_fork'] - sum(c.get(f'kept_at_fork_{k}', 0) for k in ('stop', 'backward', 'searched'))
-            rep.append(f"{label} & {r['seed']} & {c['sampled']} & {c['sampled_resume']} & {c['kept']} & {c['kept_resume']} & "
-                       f"{c['kept_at_fork']} & {c.get('kept_at_fork_backward', 0)} & {c.get('kept_at_fork_searched', 0)} & "
-                       f"{c.get('kept_at_fork_stop', 0)} & {other} & {c['kept_at_fork_success']}\\\\")
+        runs = [r['replay'] for r in table[f'{name}/resume']]  # totals over the three seeds
+        c = {k: sum(run.get(k, 0) for run in runs) for k in set().union(*runs)}
+        other = c['kept_at_fork'] - sum(c.get(f'kept_at_fork_{k}', 0) for k in ('stop', 'backward', 'searched'))
+        rep.append(f"{label} & {c['sampled']} & {c['sampled_resume']} & {c['kept']} & {c['kept_resume']} & "
+                   f"{c['kept_at_fork']} & {c.get('kept_at_fork_backward', 0)} & {c.get('kept_at_fork_searched', 0)} & "
+                   f"{c.get('kept_at_fork_stop', 0)} & {other} & {c['kept_at_fork_success']}\\\\")
 
     forks = []
     for name, label in (('B', '\\Stp'), ('A', '\\Und'), ('N', '\\Neu')):
